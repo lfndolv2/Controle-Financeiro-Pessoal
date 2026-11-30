@@ -421,8 +421,8 @@ V.inicio=()=>{const o=mes(SEL),sd=saldo(SEL),D=debts(SEL),dv=D.filter(d=>d.ativa
   ${S.exemplo?`<div class="note"><span>Você está vendo dados de exemplo.</span><button data-act="zerar">Começar do zero</button></div>`:''}
   <div class="sec">
    <div class="mpick"><div><small>Mês em análise</small><b>${mll(SEL)}</b></div><div class="ar"><button data-act="mprev" aria-label="Mês anterior">‹</button><button data-act="mnext" aria-label="Próximo mês">›</button></div></div>
-   <div class="lbl">Disponibilidade financeira ${ico('info')}</div><div class="big ${sd<0?'dn':''}">${money(sd,1)}</div>
-   <p class="mut sm" style="margin:2px 0 12px">Previsto para o fim de ${mname(SEL)}: saldo em conta + tudo que já está lançado.</p>
+   <div class="lbl">Resultado de ${mname(SEL)}</div><div class="big ${o.sobra<0?'dn':''}">${HID?'':o.sobra<0?'−':'+'}${money(Math.abs(o.sobra),1)}</div>
+   <p class="mut sm" style="margin:2px 0 12px">${o.sobra<0?'Você gastou mais do que ganhou neste mês.':'Sobrou dinheiro neste mês: ganhos menos gastos.'}</p>
    <div class="duo"><div class="box"><span>Ganhos do mês</span><b class="up">${R2(o.rec)}</b></div><div class="box"><span>Gastos do mês</span><b class="dn">${R2(o.desp)}</b></div></div>
   </div>
   ${alertaCaixa()}${saudeCard()}${planoMini()}${vencCard()}
