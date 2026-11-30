@@ -193,6 +193,11 @@ th{font-weight:600;color:var(--mut);text-align:right;padding:6px;white-space:now
 td{padding:6px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}td.o{color:var(--red);font-weight:600}
 details summary{cursor:pointer;color:var(--g);font-weight:600;padding:6px 0}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .5s}.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px)}}}
+.login{position:fixed;inset:0;z-index:60;background:var(--navy);display:grid;place-items:center;padding:20px}
+.login[hidden]{display:none}
+.lbox{background:var(--card);border-radius:20px;padding:24px 20px;width:min(400px,100%);display:grid;gap:12px}
+.lbox h1{margin:4px 0 0;font-size:20px}.lbox p{margin:0}
+.lic{width:56px;height:56px;border-radius:16px;background:var(--g);display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -249,7 +254,25 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;padding:6px 0}
 </nav>
 <button class="fab" id="fab" data-act="novo" aria-label="Novo lançamento"><svg class="i"><use href="#plus"/></svg></button>
 <div class="bg" id="bg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="login" id="login" hidden><form class="lbox" id="lgf" novalidate>
+ <div class="lic"><svg class="i" style="width:30px;height:30px;color:#fff"><use href="#trend"/></svg></div>
+ <h1>Controle financeiro</h1><p class="mut sm" id="lgsub">Entre para ver seus dados em qualquer aparelho.</p>
+ <label class="fld">E-mail<input class="in" type="email" id="lg_e" autocomplete="email" inputmode="email" placeholder="voce@email.com"></label>
+ <label class="fld">Senha<input class="in" type="password" id="lg_p" autocomplete="current-password" placeholder="mínimo 6 caracteres"></label>
+ <p class="err" id="lg_err" hidden></p><p class="prev" id="lg_ok" hidden></p>
+ <button class="btn" id="lg_in">Entrar</button>
+ <button class="btn gh" type="button" id="lg_up">Criar conta</button>
+ <button class="lk" type="button" id="lg_fg" style="justify-self:center">Esqueci minha senha</button>
+</form></div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">DESFAZER</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ====== CONFIGURAÇÃO DO SUPABASE ======
+   Cole aqui os dados do seu projeto (Supabase › Project Settings › API).
+   Deixe vazio para usar só no aparelho, sem login. */
+const SUPA_URL='https://vbntlhzxdxuhhlhqafnk.supabase.co';
+const SUPA_KEY='sb_publishable_Z4DtLavUHA8CoApuxPmeJA_g-4prSrG';
+</script>
 <script>
 {
 const KEY='cf-luiz-v3';
@@ -291,7 +314,7 @@ function sample(){return{
 
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.lanc)S=sample();HID=!!S.hide;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};cloudPush()};
 let SEL=HOJE+1;
 /* ---------- motor (mesma regra da planilha) ---------- */
 const forma=n=>S.formas.find(f=>f.nome===n);
@@ -560,6 +583,7 @@ V.menu=()=>top('Menu')+`<div class="sec"><div class="menu">
   </div><p class="mut sm" style="margin-top:14px">Dados salvos só neste navegador. Use o backup para levar a outro aparelho.</p></div>`;
 
 V.config=()=>{const soma=GRUPOS.reduce((a,g)=>a+(S.regra[g]||0),0);return top('Ajustes','Orçamento, categorias e dados',back)+`
+  <div class="sec"><h2>Conta e nuvem</h2>${USER?`<div class="tx" style="border:0;padding:0"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('user')}</div><div class="t"><b>${esc(USER.email)}</b><span id="syncst">${syncTxt()}</span></div></div><div class="g2" style="margin-top:12px"><button class="btn gh" data-act="syncnow">Sincronizar agora</button><button class="btn dg" data-act="sair">Sair</button></div>`:`<p class="mut sm" style="margin:0" id="syncst">${syncTxt()}</p>${sb?'<button class="btn" style="margin-top:10px" data-act="entrar">Entrar</button>':''}`}</div>
   <div class="sec"><h2>Orçamento 50/30/20 <span class="sm ${Math.abs(soma-1)>.001?'dn':'mut'}">soma ${pct(soma)}</span></h2>
    ${GRUPOS.map(g=>`<div class="sl"><label for="rg-${g}">${g}<b id="ro-${g}">${pct(S.regra[g]||0)}</b></label><input type="range" id="rg-${g}" data-regra="${g}" min="0" max="1" step=".01" value="${S.regra[g]||0}"></div>`).join('')}
    <p class="mut sm" style="margin:0">Essencial e Estilo de vida são limites; Futuro é piso.</p>
@@ -588,6 +612,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
   if(b.dataset.it){INVT=b.dataset.it;return render(1)}if(b.dataset.ap){return openAporte(+b.dataset.ap)}
   if(b.dataset.delap){const x=S.aportes.find(a=>a.id===b.dataset.delap);if(!x)return;const old=JSON.stringify({a:S.aportes,c:S.cart,p:S.inv.patr});S.aportes=S.aportes.filter(a=>a!==x);const c=S.cart.find(k=>k.classe===x.classe);if(c)c.atual=Math.max(0,(+c.atual||0)-x.valor);S.inv.patr=Math.max(0,(+S.inv.patr||0)-x.valor);save();render(1);return toast('Aporte excluído',()=>{const o=JSON.parse(old);S.aportes=o.a;S.cart=o.c;S.inv.patr=o.p;save();render(1)})}
   if(b.dataset.act==='aporte')return openAporte();
+  if(b.dataset.act==='syncnow'){cloudPull().then(()=>{render(1);toast('Sincronizado')});return}
+  if(b.dataset.act==='sair'){sb.auth.signOut().then(()=>{USER=null;SYNC=null;render(1);showLogin()});return}
+  if(b.dataset.act==='entrar')return showLogin();
   if(b.dataset.act==='eye'){HID=!HID;S.hide=HID;save();return render(1)}
   if(b.dataset.go)return go(b.dataset.go);if(b.dataset.edit)return openL(b.dataset.edit);
   if(b.dataset.ef!=null){EF.t=b.dataset.ef;document.querySelectorAll('[data-ef]').forEach(x=>x.setAttribute('aria-pressed',x===b));return eList()}
@@ -698,7 +725,28 @@ function openCart(){sheet('Carteira-alvo',`<form id="kf" class="bd">${S.cart.map
   const sum=()=>{const s=[...sh.querySelectorAll('[data-f=alvo]')].reduce((a,i)=>a+(+i.value||0),0);sh.querySelector('#k_sum').innerHTML=`Soma dos alvos: <b class="${Math.abs(s-100)>.01?'dn':'up'}">${s.toLocaleString('pt-BR')}%</b>`};sum();sh.querySelector('#kf').addEventListener('input',sum);
   sh.querySelector('#kf').onsubmit=e=>{e.preventDefault();sh.querySelectorAll('[data-k]').forEach(i=>{const c=S.cart[+i.dataset.k],f=i.dataset.f;c[f]=f==='classe'?i.value:f==='alvo'?(+i.value||0)/100:+i.value||0});save();closeSheet();render(1);toast('Carteira salva')}})}
 
-render();
+/* ---------- nuvem (Supabase) ---------- */
+let sb=null,USER=null,pushT=null,SYNC=null;
+async function cloudInit(){if(!SUPA_URL||!SUPA_KEY)return;if(!window.supabase){toast('Sem internet: usando dados do aparelho');return}
+  sb=supabase.createClient(SUPA_URL,SUPA_KEY);const{data:{session}}=await sb.auth.getSession();
+  if(session){USER=session.user;await cloudPull();render(1)}else showLogin()}
+async function cloudPull(){const{data,error}=await sb.from('financas').select('data').eq('user_id',USER.id).maybeSingle();
+  if(error){SYNC='erro';toast('Não deu para baixar da nuvem; usando dados do aparelho');return}
+  if(!data){await cloudPush(true);return}
+  const r=data.data||{};if(!S._ts||(r._ts||0)>=S._ts){S=r;HID=!!S.hide;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}else await cloudPush(true);SYNC=new Date()}
+function cloudPush(now){if(!sb||!USER)return;clearTimeout(pushT);const run=async()=>{const{error}=await sb.from('financas').upsert({user_id:USER.id,data:S,updated_at:new Date().toISOString()});SYNC=error?'erro':new Date();const el=$('syncst');if(el)el.textContent=syncTxt()};if(now)return run();pushT=setTimeout(run,1200)}
+const syncTxt=()=>!sb?'Modo local: dados só neste aparelho.':!USER?'Não conectado.':SYNC==='erro'?'Erro ao sincronizar. Tente de novo com internet.':SYNC?'Sincronizado às '+SYNC.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Conectado.';
+function showLogin(){$('login').hidden=false;const f=$('lgf'),E=$('lg_e'),P=$('lg_p'),err=$('lg_err'),ok=$('lg_ok');
+  const msg=(t,good)=>{err.hidden=!!good||!t;ok.hidden=!good;(good?ok:err).textContent=t};
+  const val=()=>{const e=E.value.trim(),p=P.value;if(!/^\S+@\S+\.\S+$/.test(e)){msg('Digite um e-mail válido.');return null}if(p.length<6){msg('A senha precisa ter pelo menos 6 caracteres.');return null}return{email:e,password:p}};
+  f.onsubmit=async ev=>{ev.preventDefault();const c=val();if(!c)return;msg('');$('lg_in').disabled=true;const{data,error}=await sb.auth.signInWithPassword(c);$('lg_in').disabled=false;
+    if(error){msg(error.message.includes('Invalid')?'E-mail ou senha incorretos.':error.message.includes('confirm')?'Confirme seu e-mail antes de entrar (veja sua caixa de entrada).':'Não foi possível entrar: '+error.message);return}
+    USER=data.user;$('login').hidden=true;await cloudPull();render(1);toast('Bem-vindo!')};
+  $('lg_up').onclick=async()=>{const c=val();if(!c)return;const{data,error}=await sb.auth.signUp({...c,options:{emailRedirectTo:location.href.split('#')[0]}});
+    if(error){msg('Não foi possível criar a conta: '+error.message);return}
+    if(data.session){USER=data.user;$('login').hidden=true;await cloudPull();render(1);toast('Conta criada')}else msg('Conta criada! Confirme pelo link que enviamos ao seu e-mail e depois entre aqui.',true)};
+  $('lg_fg').onclick=async()=>{const e=E.value.trim();if(!/^\S+@\S+\.\S+$/.test(e)){msg('Digite seu e-mail acima primeiro.');return}const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]});msg(error?'Erro: '+error.message:'Enviamos um link para redefinir a senha.',!error)}}
+render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
