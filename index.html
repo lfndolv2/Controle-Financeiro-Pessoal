@@ -619,6 +619,7 @@ V.menu=()=>{const lk=!!lockCfg();return top('Menu',USER?esc(USER.email):'')+`<di
   <div class="sec" style="border:0"><h2>Segurança e conta</h2>
    <div class="set" style="cursor:default"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('eye')}</div><div class="t"><b>Pedir Face ID ao abrir</b><span>${lk?'Ligado neste aparelho · ao abrir e ao voltar depois de 1 min':'Desligado'}</span></div><button class="tg" data-act="lock" aria-pressed="${lk}" aria-label="Pedir Face ID ao abrir"></button></div>
    <div class="set" style="cursor:default"><div class="ci" style="background:var(--soft)">${ico('refresh')}</div><div class="t"><b>${USER?'Nuvem':'Dados'}</b><span id="syncst">${syncTxt()}</span></div></div>
+   ${USER?`<button class="set" data-act="senha" style="width:100%"><div class="ci" style="background:var(--soft)">${ico('shield')}</div><div class="t"><b>Trocar senha</b><span>Senha para entrar no app</span></div>${ico('chev')}</button>`:''}
    ${USER?'<button class="btn dg" style="margin-top:12px;border:1px solid var(--line)" data-act="sair">Sair da conta</button>':sb?'<button class="btn" style="margin-top:12px" data-act="entrar">Entrar</button>':''}</div>`};
 
 V.config=()=>{const soma=GRUPOS.reduce((a,g)=>a+(S.regra[g]||0),0);return top('Ajustes','Orçamento, categorias e dados',back)+`
@@ -851,7 +852,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
   if(b.dataset.fat){const f=b.dataset.fat;EXP.has(f)?EXP.delete(f):EXP.add(f);return eList()}
   if(b.dataset.rv){RV=b.dataset.rv;return render(1)}if(b.dataset.rc!=null){RC=RC===b.dataset.rc?'':b.dataset.rc;return render(1)}
   if(b.dataset.act==='vprev'){VM--;return render(1)}if(b.dataset.act==='vnext'){VM++;return render(1)}
-  if(b.dataset.act==='ics')return makeIcs();
+  if(b.dataset.act==='ics')return makeIcs();if(b.dataset.act==='senha')return openSenha();
   if(b.dataset.act==='mkt')return fetchMkt();if(b.dataset.act==='mktedit')return openMkt();
   if(b.dataset.act==='lock'){if(lockCfg()){localStorage.removeItem(LK);toast('Face ID desligado');render(1)}else lockEnable();return}
   if(b.dataset.act==='aporte')return openAporte();
@@ -1060,10 +1061,23 @@ function previewImport(sh,rows,info,bk){const card=cardFor(bk||'nubank',info);le
       toast(reimp?'Sincronizado: '+n+' novos, '+rm+' removidos':n+' itens importados',()=>{const o=JSON.parse(old);S.lanc=o.l;S.fatImp=o.f;S.formas=o.fo;save();render(1)})}};
   draw()}
 /* ---------- nuvem (Supabase) ---------- */
-let sb=null,USER=null,pushT=null,SYNC=null;
+let sb=null,USER=null,pushT=null,SYNC=null;const REC=/type=recovery/.test(location.hash);
 async function cloudInit(){if(!SUPA_URL||!SUPA_KEY)return;if(!window.supabase){toast('Sem internet: usando dados do aparelho');return}
-  sb=supabase.createClient(SUPA_URL,SUPA_KEY);const{data:{session}}=await sb.auth.getSession();
-  if(session){USER=session.user;await cloudPull();render(1)}else showLogin()}
+  sb=supabase.createClient(SUPA_URL,SUPA_KEY);let recShown=false;const rec=()=>{if(recShown)return;recShown=true;setTimeout(()=>openSenha(true),400)};
+  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')rec()});const{data:{session}}=await sb.auth.getSession();
+  if(session){USER=session.user;await cloudPull();render(1);if(REC)rec()}else showLogin()}
+function openSenha(rec){if(!sb||!USER){toast('Entre na sua conta primeiro');return}
+  sheet(rec?'Crie sua nova senha':'Trocar senha',`<form id="sf" class="bd">${rec?'<p class="prev" style="margin:0">Você entrou pelo link do e-mail. Defina a senha nova para os próximos acessos.</p>':''}
+   <label class="fld">Nova senha<input class="in" type="password" id="s_1" autocomplete="new-password" minlength="6"></label>
+   <label class="fld">Confirmar nova senha<input class="in" type="password" id="s_2" autocomplete="new-password" minlength="6"></label>
+   <p class="mut sm" style="margin:0">Mínimo de 6 caracteres. Vale para entrar em qualquer aparelho; o Face ID continua igual.</p>
+   <p class="err" id="s_err" hidden></p><button class="btn" id="s_go">Salvar nova senha</button></form>`,sh=>{
+   const er=t=>{const e=sh.querySelector('#s_err');e.hidden=!t;e.textContent=t||''};sh.querySelectorAll('input').forEach(i=>i.oninput=()=>er(''));
+   sh.querySelector('#sf').onsubmit=async e=>{e.preventDefault();const a=sh.querySelector('#s_1').value,b=sh.querySelector('#s_2').value;
+     if(a.length<6)return er('A senha precisa ter pelo menos 6 caracteres.');if(a!==b)return er('As duas senhas não são iguais.');
+     const go=sh.querySelector('#s_go');go.disabled=true;go.textContent='Salvando…';const{error}=await sb.auth.updateUser({password:a});go.disabled=false;go.textContent='Salvar nova senha';
+     if(error)return er(/same|different from the old/i.test(error.message)?'A nova senha precisa ser diferente da atual.':/weak|short|least/i.test(error.message)?'Senha fraca. Use uma mais longa.':'Não deu para trocar: '+error.message);
+     closeSheet();toast('Senha alterada')};setTimeout(()=>sh.querySelector('#s_1').focus(),60)})}
 async function cloudPull(){const{data,error}=await sb.from('financas').select('data').eq('user_id',USER.id).maybeSingle();
   if(error){SYNC='erro';toast('Não deu para baixar da nuvem; usando dados do aparelho');return}
   if(!data){await cloudPush(true);return}
