@@ -1097,6 +1097,14 @@ function showLogin(){$('login').hidden=false;const f=$('lgf'),E=$('lg_e'),P=$('l
 ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
+const BUILD='b16';
+(()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
+    const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
+    if(m&&m[1]!==BUILD){navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+      if(document.getElementById('bg')?.hidden!==false){sessionStorage.setItem('cf-upd','1');location.reload()}}}catch(e){}busy=false};
+  if(sessionStorage.getItem('cf-upd')){sessionStorage.removeItem('cf-upd');setTimeout(()=>toast('App atualizado'),800)}
+  window.addEventListener('load',()=>setTimeout(chk,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 </script>
 </body>
 </html>
