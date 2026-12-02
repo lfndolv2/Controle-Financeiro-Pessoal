@@ -450,10 +450,10 @@ V.inicio=()=>{const o=mes(SEL),sd=saldo(SEL),D=debts(SEL),dv=D.filter(d=>d.ativa
   <div class="sec"><h2>Maiores gastos de ${mname(SEL)}<button class="lk" data-go="extrato">Extrato ${ico('chev')}</button></h2>
    ${o.itens.filter(l=>tipo(l)==='Despesa').sort((a,b)=>valAt(b,SEL)-valAt(a,SEL)).slice(0,3).map(l=>txRow(l,SEL)).join('')||'<div class="empty">Sem gastos neste mês.</div>'}</div>`};
 V.plano=()=>top('Plano do mês',mll(SEL),back)+`<div class="sec" style="padding-bottom:4px"><div class="mpick" style="margin:0"><div><small>Mês em análise</small><b>${mll(SEL)}</b></div><div class="ar"><button data-act="mprev" aria-label="Mês anterior">‹</button><button data-act="mnext" aria-label="Próximo mês">›</button></div></div>${voltaHoje()}</div>`+planoCard();
-function alertaCaixa(){let s=+S.saldo||0;const SD=[...Array(12)].map((_,k)=>s+=mes(HOJE+k).sobra),a=SD.findIndex(v=>v<0);if(a<0)return'';
-  let b=a;while(b+1<12&&SD[b+1]<0)b++;const pior=Math.min(...SD.slice(a,b+1)),ms=[];for(let k=a;k<=b;k++)ms.push(MES[(HOJE+k)%12]);
+function alertaCaixa(){const B=Math.max(SEL,HOJE);let s=B<=HOJE?(+S.saldo||0):saldo(B-1);const SD=[...Array(12)].map((_,k)=>s+=mes(B+k).sobra),a=SD.findIndex(v=>v<0);if(a<0)return'';
+  let b=a;while(b+1<12&&SD[b+1]<0)b++;const pior=Math.min(...SD.slice(a,b+1)),ms=[];for(let k=a;k<=b;k++)ms.push(MES[(B+k)%12]);
   const lista=(ms.length>3?'De '+ms[0]+' até '+ms[ms.length-1]:ms.length>1?ms.slice(0,-1).join(', ')+' e '+ms[ms.length-1]:ms[0]).replace(/^./,c=>c.toUpperCase());
-  return `<button class="note" data-go="projecao" style="width:calc(100% - 32px);border:0;text-align:left;background:light-dark(#fde9ea,#3a1a1e)"><span style="color:var(--red)"><b>${lista} ${ms.length>1?'ficam':'fica'} no vermelho</b> (pior: −${R(-pior)}). ${b+1<12?'Volta ao azul em '+mname(HOJE+b+1)+'.':'Não volta ao azul nos próximos 12 meses.'}</span></button>`}
+  return `<button class="note" data-go="projecao" style="width:calc(100% - 32px);border:0;text-align:left;background:light-dark(#fde9ea,#3a1a1e)"><span style="color:var(--red)"><b>${lista} ${ms.length>1?'ficam':'fica'} no vermelho</b> (pior: −${R(-pior)}). ${b+1<12?'Volta ao azul em '+mname(B+b+1)+'.':'Não volta ao azul nos próximos 12 meses.'}</span></button>`}
 
 
 V.projecao=()=>{const o=mes(SEL),ini0=SEL<=HOJE?(+S.saldo||0):saldo(SEL-1),cart=o.cartao,gastos=o.desp-cart;
@@ -1226,7 +1226,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b30';
+const BUILD='b31';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
