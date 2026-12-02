@@ -444,7 +444,7 @@ V.inicio=()=>{const o=mes(SEL),sd=saldo(SEL),D=debts(SEL),dv=D.filter(d=>d.ativa
    <div class="lbl">Resultado de ${mname(SEL)}</div><div class="big ${o.sobra<0?'dn':''}">${HID?'':o.sobra<0?'−':'+'}${money(Math.abs(o.sobra),1)}</div>
    <p class="mut sm" style="margin:2px 0 12px">${o.sobra<0?'Você gastou mais do que ganhou neste mês.':'Sobrou dinheiro neste mês: ganhos menos gastos.'}</p>
    <div class="duo"><div class="box"><span>Ganhos do mês</span><b class="up">${R2(o.rec)}</b></div><div class="box"><span>Gastos do mês</span><b class="dn">${R2(o.desp)}</b></div></div>
-   <div class="qrow">${[['venc','cal','Vencimentos'],['dividas','bank','Dívidas'],['investir','piggy','Investir'],['carteira','card','Cartões'],['saude','health','Saúde'],['menu','grid','Mais']].map(([g,i,l])=>`<button data-go="${g}"><span>${ico(i)}</span>${l}</button>`).join('')}</div>
+   <div class="qrow">${[['venc','cal','Vencimentos'],['dividas','bank','Dívidas'],['investir','piggy','Investir'],['carteira','card','Cartões'],['plano','target','Plano'],['menu','grid','Mais']].map(([g,i,l])=>`<button data-go="${g}"><span>${ico(i)}</span>${l}</button>`).join('')}</div>
   </div>
   ${alertaCaixa()}${saudeCard()}${planoMini()}${vencCard()}
   <div class="sec"><h2>Maiores gastos de ${mname(SEL)}<button class="lk" data-go="extrato">Extrato ${ico('chev')}</button></h2>
@@ -1226,7 +1226,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b31';
+const BUILD='b32';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
