@@ -1101,7 +1101,7 @@ function openSenha(rec){if(!sb||!USER){toast('Entre na sua conta primeiro');retu
 async function cloudPull(){const{data,error}=await sb.from('financas').select('data').eq('user_id',USER.id).maybeSingle();
   if(error){SYNC='erro';toast('Não deu para baixar da nuvem; usando dados do aparelho');return}
   const foreign=!!S._uid&&S._uid!==USER.id;
-  if(!data){if(foreign){S=sample();HID=false}S._uid=USER.id;await cloudPush(true);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
+  if(!data){if(S._uid!==USER.id){S=sample();HID=false}S._uid=USER.id;await cloudPush(true);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
   const r=data.data||{};if(foreign||!S._ts||(r._ts||0)>=S._ts){S=r;HID=!!S.hide}else await cloudPush(true);S._uid=USER.id;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};SYNC=new Date()}
 function cloudPush(now){if(!sb||!USER)return;clearTimeout(pushT);const run=async()=>{const{error}=await sb.from('financas').upsert({user_id:USER.id,data:S,updated_at:new Date().toISOString()});SYNC=error?'erro':new Date();const el=$('syncst');if(el)el.textContent=syncTxt()};if(now)return run();pushT=setTimeout(run,1200)}
 const syncTxt=()=>!sb?'Modo local: dados só neste aparelho.':!USER?'Não conectado.':SYNC==='erro'?'Erro ao sincronizar. Tente de novo com internet.':SYNC?'Sincronizado às '+SYNC.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Conectado.';
@@ -1119,7 +1119,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b17';
+const BUILD='b18';
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});
