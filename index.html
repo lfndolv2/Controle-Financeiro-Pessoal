@@ -518,14 +518,17 @@ V.dividas=()=>{const i0=HOJE,D=debts(i0),o=mes(i0),mesv=D.filter(d=>d.ativa).red
   const chip=t=>`<span style="background:var(--soft);border-radius:99px;padding:5px 11px;font-size:12.5px">${t}</span>`;
   if(!D.length)return top('Dívidas e parcelas','tudo o que falta pagar',back)+'<div class="sec"><div class="empty">Nenhuma dívida ou compra parcelada. Ótimo!</div></div>';
   const N=Math.min(24,Math.max(6,(livre??i0)-i0+2)),M=[...Array(N)].map((_,k)=>i0+k),VV=M.map(i=>D.reduce((a,d)=>a+(d.a<=i&&d.e>=i?valAt(d.l,i):0),0)),mx=Math.max(1,...VV);
-  const bars=M.map((i,k)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px" title="${ml(i)}: ${R(VV[k])}"><div style="width:100%;height:${Math.max(VV[k]?3:0,VV[k]/mx*110)}px;background:${k?'#8fa2e6':'var(--g)'};border-radius:5px 5px 0 0"></div><span style="font-size:10px;color:var(--mut)">${N>14&&k%2?'':MES[i%12]}</span></div>`).join('');
-  const ev={};fins.forEach(d=>{(ev[d.e]=ev[d.e]||[]).push(d)});
-  const evs=Object.keys(ev).map(Number).sort((a,b)=>a-b).slice(0,4).map(e=>{const ds=ev[e],nm=ds.map(d=>d.l.desc),t=nm.length>2?nm.slice(0,2).join(', ')+' e mais '+(nm.length-2):nm.join(' e ');
-    return `<div class="sub" style="margin-bottom:6px"><span style="flex:1;min-width:0">${ml(e+1).replace(/^./,c=>c.toUpperCase())} · ${esc(t)} ${ds.length>1?'acabam':'acaba'}</span><span>+${R(ds.reduce((a,d)=>a+valAt(d.l,e),0))}/mês</span></div>`}).join('');
+  const nm=ds=>{const n=ds.map(d=>d.l.desc);return n.length>2?n.slice(0,2).join(', ')+' e mais '+(n.length-2):n.join(' e ')};const st=[];
+  M.forEach((i,k)=>{if(k&&Math.abs(VV[k]-VV[k-1])<.005)return;const fi=k?D.filter(d=>d.e===i-1):[],ic=k?D.filter(d=>d.a===i):[];
+    st.push({i,k,v:VV[k],dv:k?VV[k]-VV[k-1]:0,t:k===0?D.filter(d=>d.a<=i&&d.e>=i).length+' dívidas ativas':[fi.length?nm(fi)+(fi.length>1?' acabam':' acaba'):'',ic.length?nm(ic)+(ic.length>1?' começam':' começa'):''].filter(Boolean).join(' · ')+(VV[k]<.005?' · livre de parcelas':'')})});
+  const degr=st.slice(0,9).map((x,n)=>`<div style="display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;padding:9px 0;${n?'border-top:1px solid var(--line)':''}">
+    <div><b style="font-size:13.5px">${x.k?ml(x.i).replace(/^./,c=>c.toUpperCase()):'Hoje'}</b>${x.k?'':`<div class="mut sm">${ml(x.i)}</div>`}</div>
+    <div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:12px;font-weight:600;color:${x.dv<0?'var(--green)':x.dv>0?'var(--red)':'var(--mut)'}">${x.dv?(x.dv<0?'−':'+')+R(Math.abs(x.dv))+' por mês':'agora'}</span><b style="white-space:nowrap;${x.v<.005?'color:var(--green)':''}">${x.v<.005?'R$ 0':R(x.v)+'/mês'}</b></div>
+    <div class="prog" style="margin-top:6px"><i style="width:${Math.max(2,x.v/mx*100)}%;background:${x.k?'#8fa2e6':'var(--g)'}"></i></div><div class="mut sm" style="margin-top:4px;line-height:1.35">${esc(x.t)}</div></div></div>`).join('');
   return top('Dívidas e parcelas','tudo o que falta pagar',back)+`
   <div class="sec"><div class="lbl">${ico('bank')}Falta pagar</div><div class="big">${money(dev,1)}</div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${chip(livre!=null?'Última parcela: '+ml(livre)+(abertas?' (fora as sem prazo)':''):'Sem prazo definido')}${chip(R(mesv)+'/mês'+(o.rec?' · '+pct(mesv/o.rec)+' da renda':''))}</div></div>
-  <div class="sec"><h2>Quando o mês alivia</h2><div style="display:flex;gap:3px;align-items:flex-end;height:130px">${bars}</div><div style="margin-top:12px">${evs}</div></div>
+  <div class="sec"><h2>Quando o mês alivia<span class="mut sm" style="font-weight:400">parcelas por mês</span></h2>${degr}${livre!=null&&livre-i0+1>=N?`<p class="mut sm" style="margin:6px 0 0">… e segue até ${ml(livre)}.</p>`:''}</div>
   <div class="sec"><h2>Cada dívida</h2>${[...D].sort((a,b)=>(b.nominal||0)-(a.nominal||0)).map(d=>`<button class="tx" data-edit="${d.l.id}" style="flex-wrap:wrap">${cicon(d.l.cat,d.l.forma)}<div class="t"><b>${esc(d.l.desc)}</b><span>${d.n?`${d.paid} de ${d.n} pagas · última em <b style="color:var(--ink);display:inline;font-weight:600">${ml(d.e)}</b>`:'sem prazo'}${d.r?' · '+pct(d.r)+' a.m.':''}${d.futura?' · começa '+ml(d.a):''}</span></div><div class="v">${N2(d.l.valor)}<small>${d.nominal!=null?'falta '+R(d.nominal):'por mês'}</small></div>
     ${d.n?`<div class="prog" style="width:100%;margin:2px 0 0 52px;flex-basis:calc(100% - 52px)"><i style="width:${d.paid/d.n*100}%"></i></div>`:''}</button>`).join('')}
    <p class="mut sm" style="margin:8px 0 0">Entram compras parceladas e lançamentos de Dívidas e empréstimos. Informe a taxa de juros no lançamento para ver por onde começar.</p></div>
@@ -562,8 +565,8 @@ function drawFut(el){const{M,D,SD}=FUT,W=el.clientWidth,H=el.clientHeight,m={l:6
 
 function proj(){const I=S.inv,i=Math.pow(1+I.taxa,1/12)-1,out=[{ano:0,nom:I.patr,real:I.patr,ap:I.patr}];let nom=I.patr,ap=I.patr;for(let y=1;y<=30;y++){const a=I.aporte*Math.pow(1+I.cresc,y-1);nom=nom*Math.pow(1+i,12)+a*((Math.pow(1+i,12)-1)/i);ap+=a*12;out.push({ano:y,nom,real:nom/Math.pow(1+I.infl,y),ap})}return out}
 const SL=[['aporte','Aporte mensal',50,5000,50,v=>R(v)],['taxa','Rentabilidade ao ano',.04,.2,.0025,v=>pct(v)],['anos','Prazo',1,30,1,v=>v+(v>1?' anos':' ano')],['cresc','Aumento anual do aporte',0,.2,.005,v=>pct(v)]];
-let INVT='p';
-const invTabs=()=>`<div class="pad" style="padding-bottom:4px"><div class="seg" role="group" aria-label="Investimentos"><button data-it="p" aria-pressed="${INVT==='p'}">Potes</button><button data-it="s" aria-pressed="${INVT==='s'||INVT==='l'}">Simular</button><button data-it="a" aria-pressed="${INVT==='a'}">Aportes</button></div></div>`;
+let INVT='m';
+const invTabs=()=>`<div class="pad" style="padding-bottom:4px"><div class="seg" role="group" aria-label="Investimentos"><button data-it="m" aria-pressed="${INVT==='m'||INVT==='a'}">Meus investimentos</button><button data-it="p" aria-pressed="${INVT==='p'}">Potes</button><button data-it="s" aria-pressed="${INVT==='s'||INVT==='l'}">Simular</button></div></div>`;
 function invSetup(){const I=S.inv;if(I.inicio==null){I.inicio=HOJE;I.patrIni=S.cart.reduce((a,c)=>a+(+c.atual||0),0)||I.patr;save()}S.aportes=S.aportes||[]}
 const planAp=i=>{const I=S.inv;return i<I.inicio?0:I.aporte*Math.pow(1+I.cresc,Math.floor((i-I.inicio)/12))};
 const realAp=i=>(S.aportes||[]).filter(a=>a.mes===i).reduce((s,a)=>s+ +a.valor,0);
@@ -599,6 +602,7 @@ V.investir=()=>{const I=S.inv,P=proj(),h=P[I.anos],alvo=I.renda*12/I.ret,ano=P.f
   const sobraMed=[...Array(12)].reduce((a,_,k)=>{const o=mes(HOJE+k);return a+o.sobra+o.g.Futuro},0)/12;
   const num=(k,l,isP)=>`<label class="fld">${l}<input class="in" type="number" inputmode="decimal" data-inv="${k}" ${isP?'data-p="1"':''} value="${isP?+(I[k]*100).toFixed(2):I[k]}"></label>`;
   if(INVT==='a')return top('Investimentos','Acompanhe e simule',back)+invTabs()+acomp();
+  if(INVT==='m')return top('Investimentos','Perfil conservador',back)+invTabs()+meusInv();
   if(INVT==='p')return top('Investimentos','Perfil conservador',back)+invTabs()+potes();
   if(INVT==='s')return top('Investimentos','Simular aposentadoria',back)+invTabs()+simView();
   return top('Investimentos','Acompanhe e simule',back)+invTabs()+`
@@ -654,7 +658,7 @@ const hojeStr=()=>now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')
 function ensure(){S.mkt=S.mkt||{selic:.1375,cdi:.1365,ipca:.0463,ipcaMais:.0749,data:'2026-11-30',auto:false};
   S.apos=S.apos||{meta:500000,anos:25,taxa:.0749,titulo:'Tesouro IPCA+ 2050',atual:0,ir:.15,sim:500};
   S.metas=S.metas||[];S.pagos=S.pagos||{};S.aviso=S.aviso||{antes:3};S.saudeRef=S.saudeRef||{gastos:1,div:.3,cartao:.5};
-  S.inv=S.inv||{};S.inv.resMeses=S.inv.resMeses||6;if(!S.perfil)S.perfil={nome:S.exemplo?'':'Luiz Fernando',foto:''}}
+  S.inv=S.inv||{};S.inv.resMeses=S.inv.resMeses||6;S.invs=S.invs||[];syncPotes();if(!S.perfil)S.perfil={nome:S.exemplo?'':'Luiz Fernando',foto:''}}
 const pct2=v=>(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
 const num=v=>parseFloat(String(v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'));
 const diasMes=i=>new Date(Math.floor(i/12),i%12+1,0).getDate();
@@ -783,6 +787,49 @@ V.saude=()=>{const H=saude(SEL),P=saude(SEL-1);if(!H)return top('Saúde financei
    <p class="mut sm" style="margin:8px 0 0">Pesos: gastos 25, reserva 25, dívidas 20, investimento 15, cartão 15. Qualquer item em alerta limita a nota a 69. Referências editáveis em Ajustes.</p></div>
   <div class="sec" style="border:0"><h2>Próximo passo sugerido</h2><p class="prev" style="margin:0">${H.pior.st==='Saudável'?'Tudo dentro das referências. Mantenha o plano do mês e os aportes.':H.pior.dica}</p></div>`};
 
+/* investimentos cadastrados: tipo, taxa, prazo e pote */
+const TIPOS={'CDB':{idx:'cdi%',ir:1,t:100},'LCI / LCA':{idx:'cdi%',ir:0,t:95},'Tesouro Selic':{idx:'selic',ir:1,t:0},'Tesouro IPCA+':{idx:'ipca+',ir:1,t:7.49},'Prefixado':{idx:'pre',ir:1,t:13},'Poupança':{idx:'poup',ir:0,t:0},'Outro':{idx:'cdi%',ir:1,t:100}};
+const IDX={'cdi%':'% do CDI','cdi+':'CDI + % a.a.','selic':'Selic + % a.a.','ipca+':'IPCA + % a.a.','pre':'Prefixado % a.a.','poup':'Poupança'};
+function taxaAno(x){const M=S.mkt||{},t=(+x.taxa||0)/100;switch(x.idx){case 'cdi%':return Math.pow(1+(Math.pow(1+(M.cdi||0),1/252)-1)*t,252)-1;case 'cdi+':return (1+(M.cdi||0))*(1+t)-1;case 'selic':return (1+(M.selic||0))*(1+t)-1;
+  case 'ipca+':return (1+(M.ipca||0))*(1+t)-1;case 'pre':return t;case 'poup':return (M.selic||0)>.085?Math.pow(1.005,12)-1:(M.selic||0)*.7;default:return 0}}
+const irAliq=d=>d<=180?.225:d<=360?.2:d<=720?.175:.15;
+function invVal(x,dias){const a=taxaAno(x),d0=new Date((x.data||hojeStr())+'T12:00'),dd=Math.max(0,Math.round((t0()-d0)/864e5))+(dias||0),b=(+x.valor||0)*Math.pow(1+a,dd/365),g=b-(+x.valor||0),ir=x.ir?Math.max(0,g)*irAliq(dd):0;return{bruto:b,ganho:g,liq:b-ir,ir,a,dias:dd}}
+function syncPotes(){const by={};S.invs.forEach(x=>{if(x.pote)(by[x.pote]=by[x.pote]||[]).push(x)});const sum=L=>Math.round(L.reduce((a,x)=>a+invVal(x).bruto,0)*100)/100;
+  if(by.res)S.inv.resAtual=sum(by.res);if(by.apos&&S.apos)S.apos.atual=sum(by.apos);(S.metas||[]).forEach(m=>{if(by[m.id])m.atual=sum(by[m.id])})}
+const poteNome=p=>p==='res'?'Reserva':p==='apos'?'Aposentadoria':(S.metas||[]).find(m=>m.id===p)?.nome||'sem pote';
+function meusInv(){const L=S.invs,tot=L.reduce((a,x)=>a+invVal(x).bruto,0),apl=L.reduce((a,x)=>a+(+x.valor||0),0),M=S.mkt;
+  const sug=[];const rm=resMeta(),ra=+S.inv.resAtual||0,ess=essMedia();
+  if(L.some(x=>x.pote==='res'&&x.venc))sug.push('Parte da reserva está em aplicação com vencimento. Reserva precisa de resgate no mesmo dia: prefira liquidez diária.');
+  if(L.some(x=>x.idx==='poup'))sug.push('A poupança rende hoje '+pct2(taxaAno({idx:'poup'}))+' ao ano, e um CDB de 100% do CDI rende '+pct2(taxaAno({idx:'cdi%',taxa:100}))+' (antes do IR). Vale comparar.');
+  if(rm>0&&ra<rm)sug.push('Sua reserva cobre '+(ess?(ra/ess).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0')+' mês(es) de essenciais (meta: '+S.inv.resMeses+'). Priorize completar antes de prazos longos.');
+  else if(rm>0&&!L.some(x=>x.pote==='apos'))sug.push('Reserva completa. Para a aposentadoria, títulos atrelados ao IPCA (Tesouro IPCA+) protegem da inflação no longo prazo.');
+  return `<div class="sec"><div class="lbl">${ico('piggy')}Patrimônio investido hoje</div><div class="big">${money(tot,1)}</div>
+   <p class="mut sm" style="margin:2px 0 0">${L.length?`Aplicado ${R2(apl)} · rendeu <b style="color:var(--green)">${tot-apl>=0?'+':''}${R2(tot-apl)}</b> (estimado, antes do IR)`:'Cadastre suas aplicações para acompanhar quanto rendem.'}</p></div>
+  <div class="sec"><h2>Onde está seu dinheiro<button class="lk" data-inv2="new">+ Adicionar</button></h2>
+   ${L.length?L.map(x=>{const v=invVal(x);return `<button class="tx" data-inv2="${x.id}"><div class="ci" style="background:${x.pote==='res'?'var(--p-div)':x.pote==='apos'?'var(--p-rec)':'var(--p-guard)'}">${ico('piggy')}</div><div class="t"><b>${esc(x.tipo)}${x.banco?' '+esc(x.banco):''}</b><span>${x.idx==='poup'?'Poupança':(x.idx==='cdi%'?String(x.taxa).replace('.',',')+'% do CDI':x.idx==='pre'?String(x.taxa).replace('.',',')+'% a.a.':IDX[x.idx].split(' ')[0]+' + '+String(x.taxa).replace('.',',')+'%')}${x.ir?'':' · isento IR'} · ${x.venc?'vence '+x.venc.split('-').reverse().join('/'):'liquidez diária'}</span><span style="display:block">Aplicado ${R2(+x.valor)} em ${(x.data||'').split('-').reverse().join('/')} · ${esc(poteNome(x.pote))}</span></div><div class="v up">${N2(v.bruto)}<small style="color:var(--green)">${v.ganho>=0?'+':''}${N2(v.ganho)}</small></div></button>`}).join('')
+   :`<div class="empty">Nenhum investimento cadastrado ainda.</div><button class="btn" data-inv2="new">Adicionar investimento</button>`}
+   <p class="mut sm" style="margin:8px 0 0">Valores estimados com as taxas de hoje (Selic ${pct2(M.selic||0)}, CDI ${pct2(M.cdi||0)}, IPCA ${pct2(M.ipca||0)}). Para o valor exato, confira no app do banco.</p>
+   <button class="lk" data-it="a" style="margin-top:6px">Histórico de aportes ${ico('chev')}</button></div>
+  ${sug.length?`<div class="sec" style="border:0"><h2>Sugestão para o seu perfil</h2>${sug.slice(0,2).map(t=>`<p class="prev" style="margin:0 0 8px">${t}</p>`).join('')}<p class="mut sm" style="margin:0">Sugestões educativas, não são recomendação de investimento.</p></div>`:''}`}
+function openInv(id){const old=id==='new'?null:S.invs.find(x=>x.id===id);let x=old?{...old}:{id:uid(),tipo:'CDB',banco:'',valor:'',data:hojeStr(),idx:'cdi%',taxa:100,ir:1,venc:'',pote:resFalta()>0?'res':'apos'};
+  const potes=[['res','Reserva'],['apos','Aposentadoria'],...(S.metas||[]).map(m=>[m.id,'Meta: '+m.nome]),['','Nenhum']];
+  sheet(old?'Editar investimento':'Novo investimento',`<form id="if" class="bd">
+   <div class="fld">Tipo<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" id="i_tp">${Object.keys(TIPOS).map(t=>`<button type="button" data-tp="${t}" style="border:0;border-radius:10px;min-height:40px;font:inherit;font-size:12.5px;font-weight:600">${t}</button>`).join('')}</div></div>
+   <div class="g2"><label class="fld">Onde (banco)<input class="in" id="i_b" value="${esc(x.banco)}" placeholder="Nubank"></label><label class="fld">Valor aplicado (R$)<input class="in" id="i_v" inputmode="decimal" value="${x.valor===''?'':String(x.valor).replace('.',',')}" placeholder="0,00"></label></div>
+   <div class="fld" id="w_tx">Rentabilidade<div class="g2"><select class="in" id="i_ix">${Object.entries(IDX).filter(([k])=>k!=='poup').map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input class="in" id="i_t" inputmode="decimal" value="${String(x.taxa).replace('.',',')}"></div></div>
+   <div class="g2"><label class="fld">Data da aplicação<input class="in" type="date" id="i_d" value="${x.data}"></label><label class="fld">Vencimento <span class="mut sm">(vazio = liquidez diária)</span><input class="in" type="date" id="i_vc" value="${x.venc}"></label></div>
+   <label class="fld">Pote<select class="in" id="i_p">${potes.map(([k,l])=>`<option value="${k}" ${k===x.pote?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+   <p class="prev" id="i_est" style="margin:0"></p><p class="err" id="i_e" hidden></p>
+   <button class="btn">Salvar investimento</button>${old?'<button type="button" class="btn dg" id="i_del">Excluir</button>':''}</form>`,sh=>{
+   const $$=q=>sh.querySelector(q);
+   const paint=()=>{sh.querySelectorAll('[data-tp]').forEach(b=>{const on=b.dataset.tp===x.tipo;b.style.background=on?'var(--g)':'var(--soft)';b.style.color=on?'#fff':'var(--ink)';b.setAttribute('aria-pressed',on)});$$('#w_tx').style.display=x.idx==='poup'?'none':'';$$('#i_ix').value=x.idx};
+   const read=()=>{x.banco=$$('#i_b').value.trim();x.valor=num($$('#i_v').value);x.idx=x.tipo==='Poupança'?'poup':$$('#i_ix').value;x.taxa=num($$('#i_t').value)||0;x.data=$$('#i_d').value||hojeStr();x.venc=$$('#i_vc').value;x.pote=$$('#i_p').value};
+   const est=()=>{read();if(!(x.valor>0)){$$('#i_est').textContent='Informe o valor aplicado para ver a estimativa.';return}const h=invVal(x),f=invVal(x,365);$$('#i_est').innerHTML=`Taxa hoje: <b>${pct2(h.a)}</b> ao ano. Estimativa hoje: <b>${R2(h.bruto)}</b> · em 12 meses: <b>${R2(f.bruto)}</b>${x.ir?' (líquido de IR ~'+R2(f.liq)+')':' (isento de IR)'}`};
+   $$('#i_tp').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;x.tipo=b.dataset.tp;const d=TIPOS[x.tipo];x.idx=d.idx;x.ir=d.ir;$$('#i_t').value=String(d.t).replace('.',',');paint();est()};
+   sh.querySelectorAll('input,select').forEach(el=>{el.oninput=est;el.onchange=est});paint();est();
+   if(old)$$('#i_del').onclick=()=>{const bk=JSON.stringify(S.invs);S.invs=S.invs.filter(y=>y.id!==old.id);syncPotes();save();closeSheet();render(1);toast('Investimento excluído',()=>{S.invs=JSON.parse(bk);save();render(1)})};
+   $$('#if').onsubmit=e=>{e.preventDefault();read();const er=$$('#i_e');if(!(x.valor>0)){er.hidden=false;er.textContent='Informe o valor aplicado.';return}if(x.idx!=='poup'&&!(x.taxa>0)&&x.idx!=='selic'){er.hidden=false;er.textContent='Informe a taxa.';return}
+     if(old)Object.assign(old,x);else S.invs.push(x);syncPotes();save();closeSheet();render(1);toast('Investimento salvo')}})}
 /* investimentos: potes, mercado e simulador da aposentadoria */
 const TIT=['Tesouro IPCA+ 2035','Tesouro IPCA+ 2045','Tesouro IPCA+ 2050','Tesouro RendA+ 2045','Tesouro RendA+ 2050','Outro título IPCA+'];
 function apNec(A){const rm=Math.pow(1.05,1/12)-1,n=A.anos*12,fv=(+A.atual||0)*Math.pow(1+rm,n);return Math.max(0,(A.meta-fv)*rm/(Math.pow(1+rm,n)-1))}
@@ -858,17 +905,17 @@ function render(keep){ensure();draws.splice(0).forEach(r=>r.disconnect());cur=VI
   document.querySelectorAll('.nav [data-go]').forEach(b=>b.dataset.go===navOf?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   
   const y=scrollY;$('view').innerHTML=V[cur]();
-  if(cur==='inicio')chart($('cproj'),drawProj);if(cur==='projecao')chart($('cpj'),drawPJ);if(cur==='extrato')eList();if(cur==='futuro')chart($('cfut'),drawFut);if(cur==='investir'&&INVT==='l')chart($('cinv'),drawInv);if(cur==='investir'&&INVT==='p'&&S.mkt.data!==hojeStr()&&MKTT!==hojeStr())fetchMkt(true);if(cur==='dividas')chart($('cdiv'),drawDiv);if(cur==='config')$('bk').value=JSON.stringify(S);
+  if(cur==='inicio')chart($('cproj'),drawProj);if(cur==='projecao')chart($('cpj'),drawPJ);if(cur==='extrato')eList();if(cur==='futuro')chart($('cfut'),drawFut);if(cur==='investir'&&INVT==='l')chart($('cinv'),drawInv);if(cur==='investir'&&(INVT==='p'||INVT==='m')&&S.mkt.data!==hojeStr()&&MKTT!==hojeStr())fetchMkt(true);if(cur==='dividas')chart($('cdiv'),drawDiv);if(cur==='config')$('bk').value=JSON.stringify(S);
   if(keep)scrollTo(0,y)}
 const go=v=>{if(location.hash==='#'+v)render();else location.hash=v;scrollTo(0,0)};
 window.addEventListener('hashchange',()=>render());
 const touch=()=>{S.exemplo=false;save()};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-act],[data-edit],[data-ef],[data-cat],[data-forma],[data-hv],[data-pv],[data-cf],[data-sel],[data-it],[data-ap],[data-delap],[data-pago],[data-pote],[data-fat],[data-rv],[data-rc]');if(!b||b.closest('#sheet'))return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-act],[data-edit],[data-ef],[data-cat],[data-forma],[data-hv],[data-pv],[data-cf],[data-sel],[data-it],[data-ap],[data-delap],[data-pago],[data-pote],[data-fat],[data-rv],[data-rc],[data-inv2]');if(!b||b.closest('#sheet'))return;
   if(b.dataset.hv){HV=b.dataset.hv;return render(1)}if(b.dataset.pv){PV=b.dataset.pv;return render(1)}if(b.dataset.cf!=null){CF=CF===b.dataset.cf?'':b.dataset.cf;return render(1)}if(b.dataset.sel){SEL=+b.dataset.sel;return render(1)}
   if(b.dataset.it){INVT=b.dataset.it;return render(1)}if(b.dataset.ap){return openAporte(+b.dataset.ap)}
   if(b.dataset.delap){const x=S.aportes.find(a=>a.id===b.dataset.delap);if(!x)return;const old=JSON.stringify({a:S.aportes,c:S.cart,p:S.inv.patr,r:S.inv.resAtual,ap:S.apos,m:S.metas});S.aportes=S.aportes.filter(a=>a!==x);const c=S.cart.find(k=>k.classe===x.classe);if(c)c.atual=Math.max(0,(+c.atual||0)-x.valor);S.inv.patr=Math.max(0,(+S.inv.patr||0)-x.valor);poteAdd(x.pote,-x.valor);save();render(1);return toast('Aporte excluído',()=>{const o=JSON.parse(old);S.aportes=o.a;S.cart=o.c;S.inv.patr=o.p;S.inv.resAtual=o.r;S.apos=o.ap;S.metas=o.m;save();render(1)})}
   if(b.dataset.pago){const k=b.dataset.pago,[t,id,mi]=k.split('|'),l=t==='l'&&S.lanc.find(x=>x.id===id);if(l&&l.est&&!S.pagos[k])return openConfirm(l,+mi,k);if(S.pagos[k])delete S.pagos[k];else S.pagos[k]=1;save();return render(1)}
-  if(b.dataset.pote)return openPote(b.dataset.pote);
+  if(b.dataset.pote)return openPote(b.dataset.pote);if(b.dataset.inv2)return openInv(b.dataset.inv2);
   if(b.dataset.fat){const f=b.dataset.fat;EXP.has(f)?EXP.delete(f):EXP.add(f);return eList()}
   if(b.dataset.rv){RV=b.dataset.rv;return render(1)}if(b.dataset.rc!=null){RC=RC===b.dataset.rc?'':b.dataset.rc;return render(1)}
   if(b.dataset.act==='vprev'){VM--;return render(1)}if(b.dataset.act==='vnext'){VM++;return render(1)}
@@ -1119,7 +1166,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b19';
+const BUILD='b20';
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});
