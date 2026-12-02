@@ -633,15 +633,14 @@ function drawInv(el){const P=proj(),I=S.inv,alvo=I.renda*12/I.ret,W=el.clientWid
 V.menu=()=>{const lk=!!lockCfg();return top('Menu',USER?esc(USER.email):'')+`<div class="sec"><div class="menu">
   ${[['venc','cal','Vencimentos'],['saude','health','Saúde financeira'],['investir','piggy','Investimentos'],['carteira','card','Cartões'],['dividas','bank','Dívidas'],['custos','pie','Meu custo'],['projecao','trend','Projeção'],['futuro','chart','Futuro (12 meses)'],['extrato','list','Extrato'],['config','target','Orçamento 50/30/20'],['config','tag','Categorias'],['config','gear','Ajustes']].map(([g,i,l])=>`<button class="mt" data-go="${g}">${ico(i)}${l}</button>`).join('')}
   </div></div>
-  <div class="sec" style="border:0"><h2>Segurança e conta</h2>
-   <button class="set" data-act="perfil" style="width:100%"><div class="ci" style="background:var(--tint);color:var(--g);overflow:hidden">${S.perfil?.foto?`<img src="${S.perfil.foto}" alt="" style="width:100%;height:100%;object-fit:cover">`:ico('user')}</div><div class="t"><b>Seu perfil</b><span>${pNome()?esc(pNome()):'Coloque seu nome e foto'}</span></div>${ico('chev')}</button>
+  <div class="sec" style="border:0"><h2>Conta e segurança</h2>
+   <button class="set" data-act="perfil" style="width:100%"><div class="ci" style="background:var(--tint);color:var(--g);overflow:hidden">${S.perfil?.foto?`<img src="${S.perfil.foto}" alt="" style="width:100%;height:100%;object-fit:cover">`:ico('user')}</div><div class="t"><b>Perfil e conta</b><span>${USER?esc(USER.email):pNome()?esc(pNome()):'Coloque seu nome e foto'}</span></div>${ico('chev')}</button>
    <div class="set" style="cursor:default"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('eye')}</div><div class="t"><b>Pedir Face ID ao abrir</b><span>${lk?'Ligado neste aparelho · ao abrir e ao voltar depois de 1 min':'Desligado'}</span></div><button class="tg" data-act="lock" aria-pressed="${lk}" aria-label="Pedir Face ID ao abrir"></button></div>
-   <div class="set" style="cursor:default"><div class="ci" style="background:var(--soft)">${ico('refresh')}</div><div class="t"><b>${USER?'Nuvem':'Dados'}</b><span id="syncst">${syncTxt()}</span></div></div>
-   ${USER?`<button class="set" data-act="senha" style="width:100%"><div class="ci" style="background:var(--soft)">${ico('shield')}</div><div class="t"><b>Trocar senha</b><span>Senha para entrar no app</span></div>${ico('chev')}</button>`:''}
-   ${USER?'<button class="btn dg" style="margin-top:12px;border:1px solid var(--line)" data-act="sair">Sair da conta</button>':sb?'<button class="btn" style="margin-top:12px" data-act="entrar">Entrar</button>':''}</div>`};
+   ${USER?'':`<div class="set" style="cursor:default"><div class="ci" style="background:var(--soft)">${ico('refresh')}</div><div class="t"><b>Dados</b><span id="syncst">${syncTxt()}</span></div></div>`}
+   ${!USER&&sb?'<button class="btn" style="margin-top:12px" data-act="entrar">Entrar</button>':''}</div>`};
 
 V.config=()=>{const soma=GRUPOS.reduce((a,g)=>a+(S.regra[g]||0),0);return top('Ajustes','Orçamento, categorias e dados',back)+`
-  <div class="sec"><h2>Conta e nuvem</h2>${USER?`<div class="tx" style="border:0;padding:0"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('user')}</div><div class="t"><b>${esc(USER.email)}</b><span id="syncst">${syncTxt()}</span></div></div><div class="g2" style="margin-top:12px"><button class="btn gh" data-act="syncnow">Sincronizar agora</button><button class="btn dg" data-act="sair">Sair</button></div>`:`<p class="mut sm" style="margin:0" id="syncst">${syncTxt()}</p>${sb?'<button class="btn" style="margin-top:10px" data-act="entrar">Entrar</button>':''}`}</div>
+  ${USER?'':`<div class="sec"><h2>Conta e nuvem</h2><p class="mut sm" style="margin:0" id="syncst">${syncTxt()}</p>${sb?'<button class="btn" style="margin-top:10px" data-act="entrar">Entrar</button>':''}</div>`}
   <div class="sec"><h2>Orçamento 50/30/20 <span class="sm ${Math.abs(soma-1)>.001?'dn':'mut'}">soma ${pct(soma)}</span></h2>
    ${GRUPOS.map(g=>`<div class="sl"><label for="rg-${g}">${g}<b id="ro-${g}">${pct(S.regra[g]||0)}</b></label><input type="range" id="rg-${g}" data-regra="${g}" min="0" max="1" step=".01" value="${S.regra[g]||0}"></div>`).join('')}
    <p class="mut sm" style="margin:0">Essencial e Estilo de vida são limites; Futuro é piso.</p>
@@ -771,11 +770,17 @@ function openConfirm(l,i,k){const est=valAt(l,i);sheet('Confirmar pagamento',`<f
     save();closeSheet();render(1);toast('Pago: '+R2(v),()=>{const o=JSON.parse(old);S.lanc=o.l;S.pagos=o.p;save();render(1)})};
   setTimeout(()=>{const x=sh.querySelector('#c_v');x.focus({preventScroll:true});x.select()},60)})}
 function openPerfil(){let foto=S.perfil?.foto||'';
-  sheet('Seu perfil',`<form id="pf2" class="bd"><div class="pav" id="pv"></div>
+  sheet('Perfil e conta',`<form id="pf2" class="bd"><div class="pav" id="pv"></div>
    <div style="display:flex;gap:8px;justify-content:center"><label class="btn gh" style="width:auto;padding:0 16px;display:inline-flex;align-items:center;cursor:pointer">Escolher foto<input type="file" accept="image/*" id="pf_f" hidden></label><button type="button" class="btn gh" id="pf_x" style="width:auto;padding:0 16px">Remover</button></div>
    <label class="fld">Seu nome<input class="in" id="pf_n" value="${esc(pNome())}" placeholder="Como quer ser chamado" autocomplete="name"></label>
    <p class="mut sm" style="margin:0">A foto fica salva na sua conta, em tamanho pequeno, e aparece no topo do app.</p>
-   <p class="err" id="pf_e" hidden></p><button class="btn">Salvar</button></form>`,sh=>{
+   <p class="err" id="pf_e" hidden></p><button class="btn">Salvar</button>
+   ${USER?`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:14px"><b style="font-size:14px">Conta e nuvem</b>
+    <div class="tx" style="border:0;padding:8px 0 0"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('user')}</div><div class="t"><b>${esc(USER.email)}</b><span id="pf_s">${syncTxt()}</span></div></div>
+    <div class="g2" style="margin-top:10px"><button type="button" class="btn gh" id="pf_sync">Sincronizar agora</button><button type="button" class="btn gh" id="pf_pw">Trocar senha</button></div>
+    <button type="button" class="btn dg" id="pf_out" style="margin-top:10px;border:1px solid var(--line)">Sair da conta</button></div>`:''}</form>`,sh=>{
+   if(USER){sh.querySelector('#pf_sync').onclick=e=>{e.target.textContent='Sincronizando…';cloudPull().then(()=>{render(1);sh.querySelector('#pf_s').textContent=syncTxt();e.target.textContent='Sincronizar agora';toast('Sincronizado')})};
+    sh.querySelector('#pf_pw').onclick=()=>openSenha();sh.querySelector('#pf_out').onclick=()=>{closeSheet();const x=document.createElement('button');x.dataset.act='sair';x.hidden=true;document.body.appendChild(x);x.click();x.remove()}}
    const pv=()=>{sh.querySelector('#pv').innerHTML=foto?`<img src="${foto}" alt="Sua foto">`:esc((sh.querySelector('#pf_n').value.trim()||'?')[0].toUpperCase());sh.querySelector('#pf_x').style.display=foto?'':'none'};pv();
    sh.querySelector('#pf_n').oninput=pv;sh.querySelector('#pf_x').onclick=()=>{foto='';pv()};
    sh.querySelector('#pf_f').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
@@ -1214,7 +1219,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b27';
+const BUILD='b28';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
