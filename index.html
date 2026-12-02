@@ -135,6 +135,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .nav .add{background:var(--g);color:#fff;width:58px;height:58px;min-height:58px;padding:0;border-radius:50%;justify-self:center;margin-top:-28px;box-shadow:0 6px 16px #3b57c455;flex-direction:row;justify-content:center;transition:transform .12s}
 .nav .add:active{transform:scale(.94)}
 .nav .add svg{width:28px;height:28px}
+.qrow{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-top:16px}.qrow button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:11px;color:var(--ink);padding:0;min-width:0;white-space:nowrap;letter-spacing:-.01em}.qrow span{width:46px;height:46px;border-radius:50%;background:var(--tint);color:var(--g);display:grid;place-items:center;transition:transform .12s}.qrow button:active span{transform:scale(.92)}.qrow svg{width:22px;height:22px}@media(max-width:389px){.qrow button{font-size:10px;letter-spacing:-.02em}.qrow span{width:42px;height:42px}}
 .chipm{border:0;background:var(--tint);color:var(--g);font:inherit;font-size:12.5px;font-weight:600;border-radius:99px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;margin:-4px 0 12px}.chipm svg{width:14px;height:14px}
 .top .av{overflow:hidden;padding:0;cursor:pointer}.top .av img{width:100%;height:100%;object-fit:cover}
 .pav{width:96px;height:96px;border-radius:50%;margin:0 auto;background:var(--tint);color:var(--g);display:grid;place-items:center;font-size:30px;font-weight:700;overflow:hidden}.pav img{width:100%;height:100%;object-fit:cover}
@@ -437,12 +438,11 @@ V.inicio=()=>{const o=mes(SEL),sd=saldo(SEL),D=debts(SEL),dv=D.filter(d=>d.ativa
    <div class="lbl">Resultado de ${mname(SEL)}</div><div class="big ${o.sobra<0?'dn':''}">${HID?'':o.sobra<0?'−':'+'}${money(Math.abs(o.sobra),1)}</div>
    <p class="mut sm" style="margin:2px 0 12px">${o.sobra<0?'Você gastou mais do que ganhou neste mês.':'Sobrou dinheiro neste mês: ganhos menos gastos.'}</p>
    <div class="duo"><div class="box"><span>Ganhos do mês</span><b class="up">${R2(o.rec)}</b></div><div class="box"><span>Gastos do mês</span><b class="dn">${R2(o.desp)}</b></div></div>
+   <div class="qrow">${[['venc','cal','Vencimentos'],['dividas','bank','Dívidas'],['investir','piggy','Investir'],['carteira','card','Cartões'],['saude','health','Saúde'],['menu','grid','Mais']].map(([g,i,l])=>`<button data-go="${g}"><span>${ico(i)}</span>${l}</button>`).join('')}</div>
   </div>
   ${alertaCaixa()}${saudeCard()}${planoMini()}${vencCard()}
   <div class="sec"><h2>Maiores gastos de ${mname(SEL)}<button class="lk" data-go="extrato">Extrato ${ico('chev')}</button></h2>
-   ${o.itens.filter(l=>tipo(l)==='Despesa').sort((a,b)=>valAt(b,SEL)-valAt(a,SEL)).slice(0,3).map(l=>txRow(l,SEL)).join('')||'<div class="empty">Sem gastos neste mês.</div>'}</div>
-  <div class="sec" style="border:0"><h2>Acesso rápido</h2><div class="menu">
-   ${[['venc','cal','Vencimentos'],['dividas','bank','Dívidas'],['investir','piggy','Investimentos'],['carteira','card','Cartões'],['saude','health','Saúde'],['menu','grid','Mais']].map(([g,i,l])=>`<button class="mt" data-go="${g}">${ico(i)}${l}</button>`).join('')}</div></div>`};
+   ${o.itens.filter(l=>tipo(l)==='Despesa').sort((a,b)=>valAt(b,SEL)-valAt(a,SEL)).slice(0,3).map(l=>txRow(l,SEL)).join('')||'<div class="empty">Sem gastos neste mês.</div>'}</div>`};
 V.plano=()=>top('Plano do mês',mll(SEL),back)+`<div class="sec" style="padding-bottom:4px"><div class="mpick" style="margin:0"><div><small>Mês em análise</small><b>${mll(SEL)}</b></div><div class="ar"><button data-act="mprev" aria-label="Mês anterior">‹</button><button data-act="mnext" aria-label="Próximo mês">›</button></div></div>${voltaHoje()}</div>`+planoCard();
 function alertaCaixa(){let s=+S.saldo||0;const SD=[...Array(12)].map((_,k)=>s+=mes(HOJE+k).sobra),a=SD.findIndex(v=>v<0);if(a<0)return'';
   let b=a;while(b+1<12&&SD[b+1]<0)b++;const pior=Math.min(...SD.slice(a,b+1)),ms=[];for(let k=a;k<=b;k++)ms.push(MES[(HOJE+k)%12]);
@@ -1119,7 +1119,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b18';
+const BUILD='b19';
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});
