@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#24366b">
 <title>Controle financeiro</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,7 +29,7 @@
 --sh:0 1px 2px #1b1f2a0a,0 4px 16px #24366b0f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:#24366b}
+html{background:#24366b;touch-action:manipulation;-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}button,a,label,input,select,textarea{touch-action:manipulation}
 body{min-height:100vh;background:light-dark(#eef0f6,#080a10)}
 html,body{margin:0;color:var(--ink);font:14.5px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
@@ -511,7 +511,7 @@ V.carteira=()=>{const cards=cardsSorted(),contas=S.formas.filter(f=>!f.cartao),o
     ${[-1,0,1,2].map(d=>{const i=SEL+d,st=fatStatus(c,i),val=mes(i).fat[c.nome]||0;return `<button class="fat ${st==='Fechada'?'fe':st==='Em aberto'?'ab':''}" data-sel="${i}"><span class="m">${mname(i)}</span><span class="r"><span class="badge ${st==='Fechada'?'b-fech':st==='Em aberto'?'b-ab':'b-fut'}">${st==='Futura'?'Lançada':st}</span><b>${R2(val)}</b></span></button>`}).join('')}
    </div>`}).join('')||'<div class="sec"><div class="empty">Nenhum cartão. Adicione em Ajustes.</div></div>'}
   <div class="sec" style="border:0"><h2>Contas e pagamentos à vista</h2>${contas.map(f=>{const sai=o.itens.filter(l=>l.forma===f.nome&&tipo(l)==='Despesa').reduce((a,l)=>a+ +l.valor,0),ent=o.itens.filter(l=>l.forma===f.nome&&tipo(l)==='Receita').reduce((a,l)=>a+ +l.valor,0);return `<button class="tx" data-forma="${S.formas.indexOf(f)}"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('cash')}</div><div class="t"><b>${esc(f.nome)}</b><span>no mês: entradas ${R(ent)}</span></div><div class="v dn">${R2(sai)}<small>saídas</small></div></button>`}).join('')}
-   <button class="btn gh" style="margin-top:10px" data-act="novaforma">Adicionar cartão ou conta</button><button class="btn" style="margin-top:10px" data-act="importar">Importar fatura (CSV)</button></div>`};
+   <button class="btn gh" style="margin-top:10px" data-act="novaforma">Adicionar cartão ou conta</button><button class="btn" style="margin-top:10px" data-act="importar">Importar fatura</button></div>`};
 
 V.dividas=()=>{const i0=HOJE,D=debts(i0),o=mes(i0),mesv=D.filter(d=>d.ativa).reduce((a,d)=>a+valAt(d.l,i0),0),dev=D.reduce((a,d)=>a+(d.nominal||0),0);
   const fins=D.filter(d=>d.e!==Infinity),livre=fins.length?Math.max(...fins.map(d=>d.e)):null,abertas=D.some(d=>d.e===Infinity),foco=[...D].sort((a,b)=>b.r-a.r).find(d=>d.r>0&&d.nominal);
@@ -1004,7 +1004,7 @@ function openL(id){const ed=id?S.lanc.find(l=>l.id===id):null,mi=SEL;
     sh.querySelector('#lf').addEventListener('input',upd);sh.querySelector('#lf').addEventListener('change',upd);upd();
     const on=F('cats').querySelector('[aria-pressed=true]');if(on)F('cats').scrollTop=on.offsetTop-F('cats').offsetTop-30;
     const snap=()=>JSON.stringify(S.lanc),undo=old=>()=>{S.lanc=JSON.parse(old);save();render(1)};
-    sh.querySelector('#lf').onsubmit=e=>{e.preventDefault();const x=read();
+    sh.querySelector('#lf').onsubmit=e=>{e.preventDefault();const x=read();if(ed&&ed.imp&&sc==='next')sc='all';
       if(serie&&sc==='one'){if(!(x.valor>0)){F('err').hidden=false;F('err').textContent='Digite um valor maior que zero.';return}const old=snap();ed.over={...(ed.over||{}),[mi]:x.valor};touch();closeSheet();render(1);toast('Valor de '+mname(mi)+' ajustado',undo(old));return}
       const msg=!(x.valor>0)?'Digite um valor maior que zero.':!x.desc?'Dê uma descrição.':!x.cat?'Escolha uma categoria.':!x.data?'Informe a data.':x.mod==='Parcelada'&&!x.n?'Informe o nº de parcelas.':'';
       if(msg){F('err').hidden=false;F('err').textContent=msg;return}const old=snap();learnCat(x.desc,x.cat);
@@ -1057,6 +1057,9 @@ const ruleKey=t=>baseTitle(t).toLowerCase().replace(/pix no cr[eé]dito\s*-\s*/,
 function sugCat(t,tp){const k=ruleKey(t||'');if(!k)return null;const r=(S.regras||{})[k];if(r&&cat(r)&&(!tp||cat(r).tipo===tp))return r;const m=CATRULES.find(([re])=>re.test(t));return m&&cat(m[1])&&(!tp||cat(m[1]).tipo===tp)?m[1]:null}
 function learnCat(t,c){const k=ruleKey(t||'');if(k&&c&&cat(c)){S.regras=S.regras||{};S.regras[k]=c}}
 function guessCat(t){const r=(S.regras||{})[ruleKey(t)];if(r&&cat(r))return r;const m=CATRULES.find(([re])=>re.test(t));const c=m&&cat(m[1])?m[1]:(cat('Outros')?'Outros':S.cats.find(c=>c.tipo==='Despesa')?.nome);return c}
+function parseOFX(txt){const g=(b,t)=>{const m=b.match(new RegExp('<'+t+'>([^<\\r\\n]*)','i'));return m?m[1].trim():''},dt=v=>v?v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8):'';
+  const rows=[...txt.matchAll(/<STMTTRN>([\s\S]*?)(?:<\/STMTTRN>|(?=<STMTTRN>)|(?=<\/BANKTRANLIST>))/gi)].map(m=>{const b=m[1],a=parseFloat(g(b,'TRNAMT').replace(',','.'));return{data:dt(g(b,'DTPOSTED')),title:(g(b,'MEMO')||g(b,'NAME')).replace(/&amp;/g,'&'),v:Math.round(-a*100)/100,fid:g(b,'FITID')}}).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.data)&&isFinite(r.v));
+  const bal=txt.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]+)/i);return{rows,fim:dt((txt.match(/<DTEND>(\d{8})/i)||[])[1]||''),saldo:bal?Math.abs(parseFloat(bal[1])):null}}
 function parseCSV(txt){const lines=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return[];const out=[];
   for(const ln of lines.slice(1)){const cells=[];let cur='',q=false;for(const ch of ln){if(ch==='"'){q=!q;continue}if(ch===','&&!q){cells.push(cur);cur='';continue}cur+=ch}cells.push(cur);
     if(cells.length<3)continue;const[d,t,a]=cells;const v=parseFloat(a.replace(/\s/g,'').replace(/\./g,'').replace(',','.'));if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(v))continue;out.push({data:d,title:t.trim(),v})}return out}
@@ -1092,32 +1095,41 @@ async function readPdf(file){const lib=await loadPdfjs(),doc=await lib.getDocume
 let IMPB='nubank';
 function openImport(bk){if(bk)IMPB=bk;const b=BANKS[IMPB],isPdf=IMPB==='caixa';
   sheet('Importar fatura',`<div class="bd" id="impb">
-   ${seg('impbk',[['nubank','Nubank (CSV)'],['caixa','Caixa (PDF)']],IMPB)}
-   <div style="display:flex;gap:14px;align-items:center">${cardHTML({nome:b.n,banco:IMPB})}<div><b>${b.n}</b><div class="mut sm">${isPdf?'PDF da fatura<br>(app Cartões Caixa › Fatura › Baixar PDF)':'Arquivo CSV da fatura<br>(app Nubank › Fatura › Exportar)'}</div></div></div>
-   <label class="btn" style="display:grid;place-items:center;cursor:pointer">Escolher arquivo ${isPdf?'PDF':'CSV'}<input type="file" id="impf" accept="${isPdf?'.pdf,application/pdf':'.csv,text/csv'}" hidden></label>
+   ${seg('impbk',[['nubank','Nubank (OFX/CSV)'],['caixa','Caixa (PDF)']],IMPB)}
+   <div style="display:flex;gap:14px;align-items:center">${cardHTML({nome:b.n,banco:IMPB})}<div><b>${b.n}</b><div class="mut sm">${isPdf?'PDF da fatura<br>(app Cartões Caixa › Fatura › Baixar PDF)':'Arquivo OFX (recomendado) ou CSV<br>(app Nubank › Fatura › Exportar)'}</div></div></div>
+   <label class="btn" style="display:grid;place-items:center;cursor:pointer">Escolher arquivo ${isPdf?'PDF':'OFX ou CSV'}<input type="file" id="impf" accept="${isPdf?'.pdf,application/pdf':'.ofx,.csv,text/csv,application/x-ofx'}" hidden></label>
    <p class="mut sm" style="margin:0">Nada é salvo até você confirmar. Pagamentos da fatura anterior são ignorados automaticamente.</p><p class="err" id="imperr" hidden></p></div>`,sh=>{
    segBind(sh,'impbk',v=>{closeSheet();openImport(v)});
    sh.querySelector('#impf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const er=sh.querySelector('#imperr');er.hidden=true;
      try{if(isPdf||/\.pdf$/i.test(f.name)){er.hidden=false;er.style.color='var(--mut)';er.textContent='Lendo o PDF…';const r=parseCaixa(await readPdf(f));er.style.color='';
          if(!r.items.length||!r.venc){er.hidden=false;er.textContent='Não encontrei lançamentos nesse PDF. Use o PDF da fatura do cartão Caixa.';return}
          previewImport(sh,r.items,{mi:r.venc.y*12+r.venc.m-1,venc:r.venc.d,fech:r.fech,total:r.total},'caixa')}
-       else{const rows=parseCSV(await f.text());if(!rows.length){er.hidden=false;er.textContent='Não reconheci o arquivo. Use o CSV exportado da fatura do Nubank (colunas date, title, amount).';return}
-         const mm=f.name.match(/(\d{4})-(\d{2})-(\d{2})/);previewImport(sh,rows,mm?{mi:+mm[1]*12+(+mm[2])-1,venc:+mm[3]}:null,'nubank')}}
+       else{const buf=await f.arrayBuffer();let txt=new TextDecoder('utf-8').decode(buf);if(txt.includes('\uFFFD'))txt=new TextDecoder('windows-1252').decode(buf);
+         const ofx=/<OFX>/i.test(txt),o=ofx?parseOFX(txt):null,rows=ofx?o.rows:parseCSV(txt);
+         if(!rows.length){er.hidden=false;er.textContent='Não reconheci o arquivo. Use o OFX ou o CSV exportado da fatura do Nubank.';return}
+         const mm=f.name.match(/(\d{4})-(\d{2})-(\d{2})/),cd=S.formas.find(x=>x.cartao&&bankOf(x)==='nubank')?.venc;let info=mm?{mi:+mm[1]*12+(+mm[2])-1,venc:+mm[3]}:null;
+         if(!info&&o&&o.fim){const[y,m]=o.fim.split('-').map(Number);info={mi:y*12+m-1,venc:cd||null}}
+         if(info&&o&&o.saldo!=null)info.saldo=o.saldo;previewImport(sh,rows,info,'nubank')}}
      catch(e){er.hidden=false;er.style.color='';er.textContent=/internet/.test(e.message)?'Para ler PDF o app precisa de internet na primeira vez. Tente de novo conectado.':'Não consegui ler o arquivo: '+e.message}}})}
 function previewImport(sh,rows,info,bk){const card=cardFor(bk||'nubank',info);let fm=info?info.mi:HOJE+1;
   const keyOf=(r,mi)=>r.data+'|'+r.title+'|'+r.v;
   const items=rows.map(r=>{const pag=/^pagamento recebido|^obrigado pelo pagamento/i.test(r.title),pm=r.title.match(/Parcela\s*(\d+)\/(\d+)/i);return{...r,pag,k:pm?+pm[1]:null,n:pm?+pm[2]:null,cat:r.anuidade&&cat('Contas da casa')?(cat('Seguros')?'Seguros':'Contas da casa'):guessCat(r.title),on:!pag}});
-  const goneOff=new Set(),same=(l,it)=>it.n?(l.n===it.n&&baseTitle(l.desc)===baseTitle(it.title)&&Math.abs(l.valor-it.v)<.01&&l.mi===fm-(it.k-1)):l.imp===keyOf(it);
-  const draw=()=>{const pool=S.lanc.filter(l=>l.imp),used=new Set();items.forEach(it=>{const m=it.pag?null:pool.find(l=>!used.has(l)&&same(l,it));it.dup=!!m;if(m)used.add(m)});
+  const dupOff=new Set(),goneOff=new Set(),same=(l,it)=>it.n?(l.n===it.n&&baseTitle(l.desc)===baseTitle(it.title)&&Math.abs(l.valor-it.v)<.01&&l.mi===fm-(it.k-1)):l.imp===keyOf(it);
+  const draw=()=>{const pool=S.lanc.filter(l=>l.imp),used=new Set();items.forEach(it=>{const m=it.pag?null:pool.find(l=>!used.has(l)&&same(l,it));it.dup=!!m;it.m=m;if(m)used.add(m)});
     const reimp=((S.fatImp||{})[card.nome]||[]).includes(fm),gone=reimp?S.lanc.filter(l=>l.imp&&l.forma===card.nome&&!used.has(l)&&ini(l)<=fm&&fim(l)>=fm&&!(l.skip||[]).includes(fm)):[],goneSel=gone.filter(l=>!goneOff.has(l.id));
+    const twin=l=>S.lanc.find(m=>m.imp&&m.forma===card.nome&&m.mod==='Parcelada'&&baseTitle(m.desc)===baseTitle(l.desc)&&Math.abs(m.valor-l.valor)<.01)||items.find(it=>it.n&&baseTitle(it.title)===baseTitle(l.desc)&&Math.abs(it.v-l.valor)<.01);
+    const dups=S.lanc.filter(l=>!l.imp&&l.forma===card.nome&&l.mod==='Parcelada'&&fim(l)>=fm&&twin(l)),dupSel=dups.filter(l=>!dupOff.has(l.id));
     const sel=items.filter(i=>i.on&&!i.dup),tot=sel.reduce((a,i)=>a+i.v,0),despCats=S.cats.filter(c=>c.tipo==='Despesa'),nIg=items.filter(i=>i.dup).length;
     sh.querySelector('#impb').innerHTML=`<div style="display:flex;gap:14px;align-items:center">${cardHTML(card)}<div><b>${esc(card.nome)}</b><div class="mut sm">Fatura com vencimento em</div><input class="in" type="month" id="impm" value="${mstr(fm)}" style="margin-top:4px;height:40px"></div></div>
+     ${info&&info.saldo!=null?`<div class="prev">Total da fatura segundo o Nubank: <b>${R2(info.saldo)}</b>${Math.abs(info.saldo-tot)>.009?` · compras selecionadas ${R2(tot)}. A diferença costuma ser pagamento antecipado (já abatido pelo banco) e centavos de arredondamento.`:' ✓ confere'}</div>`:''}
      ${info&&info.total!=null?`<div class="prev" style="background:${Math.abs(tot-info.total)<.01?'light-dark(#e6f4ea,#173021)':'light-dark(#fbefc9,#3a2f12)'}">${Math.abs(tot-info.total)<.01?'✓ Confere com o total da fatura: <b>'+R2(info.total)+'</b>':'Total da fatura no PDF: <b>'+R2(info.total)+'</b> · selecionado: <b>'+R2(tot)+'</b>'}</div>`:''}<div class="kpis"><div class="k"><span>Total a importar</span><b>${R2(tot)}</b></div><div class="k"><span>Itens</span><b>${sel.length} <span class="mut sm" style="font-weight:400">de ${items.length}</span></b></div></div>
      ${reimp?`<div class="prev"><b>Fatura já importada antes: modo sincronizar.</b><br>${sel.length} novos · ${nIg} iguais (mantidos com suas categorias) · ${gone.length} sumiram da fatura</div>`+(gone.length?`<div><div class="lbl" style="margin-bottom:4px">Sumiram da fatura: marque para remover</div>${gone.map(l=>`<div class="tx"><input type="checkbox" data-gone="${l.id}" ${goneOff.has(l.id)?'':'checked'} style="width:20px;height:20px;accent-color:var(--red)" aria-label="Remover ${esc(l.desc)}"><div class="t"><b>${esc(l.desc)}</b><span>${l.mod==='Parcelada'?'Parcela '+parcLabel(l,fm)+(ini(l)<fm?' · as parcelas anteriores ficam':''):'Compra avulsa'}</span></div><div class="v dn">${N2(valAt(l,fm))}</div></div>`).join('')}</div>`:''):''}
+     ${dups.length?`<div><div class="lbl" style="margin-bottom:4px">Cópias duplicadas desta fatura: marque para remover</div><p class="mut sm" style="margin:0 0 4px">São parcelas lançadas à mão (ou criadas ao editar) iguais às da fatura. A categoria que você escolheu passa para a da fatura.</p>${dups.map(l=>`<div class="tx"><input type="checkbox" data-dup="${l.id}" ${dupOff.has(l.id)?'':'checked'} style="width:20px;height:20px;accent-color:var(--red)" aria-label="Remover ${esc(l.desc)}"><div class="t"><b>${esc(l.desc)}</b><span>${esc(l.cat)} · ${l.n?l.n+' parcelas':'parcelado'} · a partir de ${ml(ini(l))}</span></div><div class="v dn">${N2(+l.valor)}</div></div>`).join('')}</div>`:''}
      <p class="mut sm" style="margin:0">Compras parceladas viram parcelamento (as próximas parcelas entram nas faturas seguintes). Os lançamentos <b>previstos</b> do ${esc(card.nome)} nesse mês saem da conta, para não somar em dobro. Ajuste as categorias: o app aprende para a próxima.</p>
      <div>${items.map((it,ix)=>`<div class="tx" style="opacity:${it.on&&!it.dup?1:.45}"><input type="checkbox" data-ix="${ix}" ${it.on&&!it.dup?'checked':''} ${it.dup?'disabled':''} style="width:20px;height:20px;accent-color:var(--g)" aria-label="Importar ${esc(it.title)}"><div class="t"><b>${esc(baseTitle(it.title))}</b><span>${it.data.split('-').reverse().slice(0,2).join('/')}${it.n?` · <span class="badge b-ab">Parcela ${it.k}/${it.n}</span>`:''}${it.pag?' · pagamento (ignorado)':''}${it.v<0&&!it.pag?' · estorno':''}${it.dup?' · já importado':''}</span>
        ${it.pag?'':`<select class="in" data-cx="${ix}" style="height:36px;min-height:36px;font-size:13px;margin-top:4px;padding:4px 30px 4px 10px">${despCats.map(c=>`<option ${c.nome===it.cat?'selected':''}>${esc(c.nome)}</option>`).join('')}</select>`}</div><div class="v ${it.v<0?'up':'dn'}">${it.v<0?'−':''}${N2(Math.abs(it.v))}</div></div>`).join('')}</div>
-     <button class="btn" id="impgo">${reimp?'Sincronizar: '+sel.length+' novos, '+goneSel.length+' removidos':'Importar '+sel.length+' itens'}</button>`;
+     <button class="btn" id="impgo">${reimp?'Sincronizar: '+sel.length+' novos, '+(goneSel.length+dupSel.length)+' removidos':'Importar '+sel.length+' itens'+(dupSel.length?' e remover '+dupSel.length+' cópias':'')}</button>`;
+    sh.querySelectorAll('[data-dup]').forEach(c=>c.onchange=()=>{c.checked?dupOff.delete(c.dataset.dup):dupOff.add(c.dataset.dup);draw()});
     sh.querySelectorAll('[data-gone]').forEach(c=>c.onchange=()=>{c.checked?goneOff.delete(c.dataset.gone):goneOff.add(c.dataset.gone);draw()});
     sh.querySelector('#impm').onchange=e=>{const[y,m]=e.target.value.split('-').map(Number);if(y)fm=y*12+m-1;draw()};
     sh.querySelectorAll('[data-ix]').forEach(c=>c.onchange=()=>{items[+c.dataset.ix].on=c.checked;draw()});
@@ -1126,6 +1138,8 @@ function previewImport(sh,rows,info,bk){const card=cardFor(bk||'nubank',info);le
       sel.forEach(it=>{const base={id:uid(),desc:baseTitle(it.title),cat:it.cat,forma:card.nome,valor:it.v,fim:'',juros:null,data:it.data,imp:keyOf(it)};
         if(it.n){S.lanc.push({...base,mod:'Parcelada',n:it.n,mi:fm-(it.k-1)})}else S.lanc.push({...base,mod:'Avulsa',n:null,mi:fm});n++});
       let rm=0;goneSel.forEach(l=>{if(l.mod!=='Avulsa'&&ini(l)<fm)l.fim=mstr(fm-1);else S.lanc=S.lanc.filter(x=>x!==l);rm++});
+      items.forEach(it=>{if(it.m&&it.m.mod==='Parcelada'&&it.m.fim&&fim(it.m)<fm)delete it.m.fim});
+      dupSel.forEach(l=>{const t=S.lanc.find(m=>m.imp&&m.forma===card.nome&&m.mod==='Parcelada'&&baseTitle(m.desc)===baseTitle(l.desc)&&Math.abs(m.valor-l.valor)<.01);if(t&&l.cat)t.cat=l.cat;S.lanc=S.lanc.filter(x=>x!==l);rm++});
       S.fatImp=S.fatImp||{};S.fatImp[card.nome]=[...new Set([...(S.fatImp[card.nome]||[]),fm])];touch();closeSheet();SEL=fm;go('carteira');
       toast(reimp?'Sincronizado: '+n+' novos, '+rm+' removidos':n+' itens importados',()=>{const o=JSON.parse(old);S.lanc=o.l;S.fatImp=o.f;S.formas=o.fo;save();render(1)})}};
   draw()}
@@ -1168,7 +1182,8 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b22';
+const BUILD='b25';
+document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});
