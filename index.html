@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#24366b">
-<script>try{if(localStorage.getItem('cf-cor')==='agua'){document.documentElement.dataset.cor='agua';document.documentElement.style.background='#27ad9f';document.querySelector('meta[name=theme-color]').content='#27ad9f'}}catch(e){}</script>
+<script>try{var c=localStorage.getItem('cf-cor'),h={agua:'#27ad9f',lilas:'#5b4bb7'}[c];if(h){document.documentElement.dataset.cor=c;document.documentElement.style.background=h;document.querySelector('meta[name=theme-color]').content=h}}catch(e){}</script>
 <title>Controle financeiro</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -29,8 +29,9 @@
 --p-div:light-dark(#eef7e6,#1d2a1a);--p-ess:light-dark(#fcefeb,#2d1f1c);--p-var:light-dark(#fbebf6,#2b1d27);--p-guard:light-dark(#fbf5e3,#2b2617);--p-rec:light-dark(#e8f4fa,#18262d);
 --sh:0 1px 2px #1b1f2a0a,0 4px 16px #24366b0f}
 :root[data-cor=agua]{--navy:#27ad9f;--g:#1ea99b;--g2:#178f83;--gl:light-dark(#dcf8f4,#122e2c);--tint:light-dark(#dcf8f4,#122e2c);--sh:0 1px 2px #1b1f2a0a,0 4px 16px #27ad9f14}
-:root[data-cor=agua],:root[data-cor=agua] html{background:#27ad9f}.nav .add{box-shadow:0 6px 16px color-mix(in srgb,var(--g) 33%,transparent)!important}
-.cores{display:flex;gap:10px}.cores button{flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:13px}.cores button.on{outline:2px solid var(--g);border-color:transparent}.cores i{width:20px;height:20px;border-radius:50%;flex:none}
+:root[data-cor=agua],:root[data-cor=agua] html{background:#27ad9f}
+:root[data-cor=lilas]{--navy:#5b4bb7;--g:#7a62d9;--g2:#6650c4;--gl:light-dark(#efebfc,#231d3d);--tint:light-dark(#efebfc,#231d3d);--sh:0 1px 2px #1b1f2a0a,0 4px 16px #5b4bb714}.nav .add{box-shadow:0 6px 16px color-mix(in srgb,var(--g) 33%,transparent)!important}
+.cores{display:flex;gap:10px}.cores button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;white-space:nowrap;letter-spacing:-.2px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:13px}.cores button.on{outline:2px solid var(--g);border-color:transparent}.cores i{width:20px;height:20px;border-radius:50%;flex:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:#24366b;touch-action:manipulation;-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}button,a,label,input,select,textarea{touch-action:manipulation}
@@ -1105,9 +1106,9 @@ function exportar(){const d=hojeStr();S.lastBk=d;save();const txt=JSON.stringify
   if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Backup Controle financeiro'}).then(()=>{toast('Backup salvo');render()},()=>{});else baixar()}
 function restaurarTxt(t){try{const o=JSON.parse(t);if(!o.lanc||!o.cats)throw 0;const old=JSON.stringify(S);if(S._uid)o._uid=S._uid;S=o;save();render();toast('Backup restaurado',()=>{S=JSON.parse(old);save();render()});return 1}catch(e){toast('Arquivo inválido: use um backup do app');return 0}}
 document.addEventListener('change',e=>{if(e.target.id!=='bkin')return;const f=e.target.files[0];if(!f)return;f.text().then(restaurarTxt);e.target.value=''});
-const CORES={azul:{n:'Azul',nv:'#24366b',ac:'#3b57c4'},agua:{n:'Verde água',nv:'#27ad9f',ac:'#1ea99b'}};
+const CORES={azul:{n:'Azul',nv:'#24366b',ac:'#3b57c4'},agua:{n:'Verde água',nv:'#27ad9f',ac:'#1ea99b'},lilas:{n:'Lilás',nv:'#5b4bb7',ac:'#7a62d9'}};
 const COR=()=>CORES[S&&S.cor]||CORES.azul,AC=()=>COR().ac,NV=()=>COR().nv;
-function aplicaCor(){const c=(S&&S.cor==='agua')?'agua':'azul';const d=document.documentElement;if(c==='agua')d.dataset.cor='agua';else delete d.dataset.cor;d.style.background=NV();const m=document.querySelector('meta[name=theme-color]');if(m)m.content=NV();try{localStorage.setItem('cf-cor',c)}catch(e){}}
+function aplicaCor(){const c=(S&&CORES[S.cor])?S.cor:'azul';const d=document.documentElement;if(c!=='azul')d.dataset.cor=c;else delete d.dataset.cor;d.style.background=NV();const m=document.querySelector('meta[name=theme-color]');if(m)m.content=NV();try{localStorage.setItem('cf-cor',c)}catch(e){}}
 function guessCat(t){const r=(S.regras||{})[ruleKey(t)];if(r&&cat(r))return r;const m=CATRULES.find(([re])=>re.test(t));const c=m&&cat(m[1])?m[1]:(cat('Outros')?'Outros':S.cats.find(c=>c.tipo==='Despesa')?.nome);return c}
 function parseOFX(txt){const g=(b,t)=>{const m=b.match(new RegExp('<'+t+'>([^<\\r\\n]*)','i'));return m?m[1].trim():''},dt=v=>v?v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8):'';
   const rows=[...txt.matchAll(/<STMTTRN>([\s\S]*?)(?:<\/STMTTRN>|(?=<STMTTRN>)|(?=<\/BANKTRANLIST>))/gi)].map(m=>{const b=m[1],a=parseFloat(g(b,'TRNAMT').replace(',','.'));return{data:dt(g(b,'DTPOSTED')),title:(g(b,'MEMO')||g(b,'NAME')).replace(/&amp;/g,'&'),v:Math.round(-a*100)/100,fid:g(b,'FITID')}}).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.data)&&isFinite(r.v));
@@ -1235,7 +1236,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b34';
+const BUILD='b35';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
