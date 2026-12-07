@@ -1151,7 +1151,7 @@ function openImport(bk){if(bk)IMPB=bk;const b=BANKS[IMPB],isPdf=IMPB==='caixa';
   sheet('Importar fatura',`<div class="bd" id="impb">
    ${seg('impbk',[['nubank','Nubank (OFX/CSV)'],['caixa','Caixa (PDF)']],IMPB)}
    <div style="display:flex;gap:14px;align-items:center">${cardHTML({nome:b.n,banco:IMPB})}<div><b>${b.n}</b><div class="mut sm">${isPdf?'PDF da fatura<br>(app Cartões Caixa › Fatura › Baixar PDF)':'Arquivo OFX (recomendado) ou CSV<br>(app Nubank › Fatura › Exportar)'}</div></div></div>
-   <label class="btn" style="display:grid;place-items:center;cursor:pointer">Escolher arquivo ${isPdf?'PDF':'OFX ou CSV'}<input type="file" id="impf" accept="${isPdf?'.pdf,application/pdf':'.ofx,.csv,text/csv,application/x-ofx'}" hidden></label>
+   <label class="btn" style="display:grid;place-items:center;cursor:pointer">Escolher arquivo ${isPdf?'PDF':'OFX ou CSV'}<input type="file" id="impf" ${isPdf?'accept=".pdf,application/pdf"':''} hidden></label>
    <p class="mut sm" style="margin:0">Nada é salvo até você confirmar. Pagamentos da fatura anterior são ignorados automaticamente.</p><p class="err" id="imperr" hidden></p></div>`,sh=>{
    segBind(sh,'impbk',v=>{closeSheet();openImport(v)});
    sh.querySelector('#impf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const er=sh.querySelector('#imperr');er.hidden=true;
@@ -1237,7 +1237,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b37';
+const BUILD='b38';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
