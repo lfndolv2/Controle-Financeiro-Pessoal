@@ -728,9 +728,10 @@ function planoCard(){const P=plano(SEL);
    <p class="prev" style="margin:10px 0 0">${dica}</p></div>`}
 
 /* vencimentos: faturas + contas fora do cartão (sem investimentos) */
+function ehConta(l){return tipo(l)==='Despesa'&&!forma(l.forma)?.cartao}
 function contas(i){const o=mes(i),out=[];
   cardsSorted().forEach(c=>{const v=o.fat[c.nome]||0;if(v>0)out.push({k:'f|'+c.nome+'|'+i,nome:'Fatura '+c.nome,dia:Math.min(+c.venc||10,diasMes(i)),v,card:c})});
-  o.itens.forEach(l=>{if(tipo(l)!=='Despesa'||forma(l.forma)?.cartao||grupo(l)==='Futuro')return;if(l.mod==='Avulsa'&&!/boleto/i.test(l.forma))return;
+  o.itens.forEach(l=>{if(!ehConta(l))return;
     out.push({k:'l|'+l.id+'|'+i,nome:l.desc,dia:+dataNoMes(l,i).slice(8),v:valAt(l,i),l,sub:l.mod==='Parcelada'?parcLabel(l,i):'',est:!!l.est,real:(l.conf||[]).includes(i)})});
   return out.sort((a,b)=>a.dia-b.dia).map(x=>({...x,i,pago:!!S.pagos[x.k],date:new Date(Math.floor(i/12),i%12,x.dia)}))}
 function proxVenc(n){const d0=t0();return [...contas(HOJE),...contas(HOJE+1)].filter(x=>!x.pago&&x.date>=d0).slice(0,n).map(x=>({...x,dd:Math.round((x.date-d0)/864e5)}))}
@@ -738,7 +739,7 @@ const vLead=x=>x.card?cardHTML(x.card,1):cicon(x.l.cat,x.l.forma);
 const ddTxt=d=>d===0?'hoje':d===1?'amanhã':'em '+d+' dias';
 function vencCard(){const P=proxVenc(3);return `<div class="sec"><h2>Próximos vencimentos<button class="lk" data-go="venc">Calendário ${ico('chev')}</button></h2>
   ${P.length?P.map(x=>`<button class="tx" data-go="venc">${vLead(x)}<div class="t"><b>${esc(x.nome)}</b><span>Vence ${dsem(x.date)}${x.sub?' · '+x.sub:''}${x.est&&!x.real?' · estimado':''}</span></div><div class="v"><span class="badge ${x.dd<=3?'b-fech':x.dd<=10?'b-ab':'b-fut'}">${ddTxt(x.dd)}</span><br>${R2(x.v)}</div></button>`).join(''):'<div class="empty">Nada a vencer nos próximos dias.</div>'}</div>`}
-let VM=HOJE;
+let VMAIS=0;let VM=HOJE;
 V.venc=()=>{const L=contas(VM),tot=L.reduce((a,x)=>a+x.v,0),pg=L.filter(x=>x.pago).reduce((a,x)=>a+x.v,0),f=new Date(Math.floor(VM/12),VM%12,1).getDay(),by={};
   L.forEach(x=>(by[x.dia]=by[x.dia]||[]).push(x));
   let cal='<div class="cald">'+[...'DSTQQSS'].map(d=>`<span class="hd">${d}</span>`).join('')+'<span></span>'.repeat(f);
@@ -748,7 +749,7 @@ V.venc=()=>{const L=contas(VM),tot=L.reduce((a,x)=>a+x.v,0),pg=L.filter(x=>x.pag
   return top('Vencimentos',mll(VM),back)+`<div class="sec"><div class="monthbar"><button class="mb" data-act="vprev" aria-label="Mês anterior">‹</button><b>${ico('cal')}${mname(VM)}</b><button class="mb" data-act="vnext" aria-label="Próximo mês">›</button></div>${cal}
    <div class="duo" style="margin-top:14px"><div class="box"><span>A pagar no mês</span><b>${R2(tot-pg)}</b></div><div class="box"><span>Já pago</span><b class="up">${R2(pg)}</b></div></div>${(n=>n?`<p class="mut sm" style="margin:10px 0 0">${n} conta${n>1?'s':''} com valor estimado: o total pode mudar quando ${n>1?'chegarem':'chegar'}.</p>`:'')(L.filter(x=>x.est&&!x.real).length)}</div>
   <div class="sec"><h2>Contas do mês</h2>${L.length?L.map(x=>`<div class="tx">${vLead(x)}<div class="t"><b>${esc(x.nome)}</b><span>${dsem(x.date)}${x.sub?' · parcela '+x.sub:''} · ${R2(x.v)}${x.est?` <span class="tag ${x.real?'t-ok':'t-a'}">${x.real?'real':'estimado'}</span>`:''}</span></div><button class="tag ${x.pago?'t-ok':'t-a'}" data-pago="${esc(x.k)}" style="border:0;min-height:34px;padding:4px 12px">${x.pago?'Pago ✓':'Marcar pago'}</button></div>`).join(''):'<div class="empty">Nenhuma conta neste mês.</div>'}
-   <p class="mut sm" style="margin:8px 0 0">Faturas vêm dos cartões. Contas fora do cartão vêm dos lançamentos recorrentes, parcelados e boletos.</p></div>
+   <p class="mut sm" style="margin:8px 0 0">Gastos no cartão entram na fatura. Os outros (Pix, débito, boleto, dinheiro) aparecem aqui um por um.</p></div>
   <div class="sec" style="border:0"><h2>Avisos no iPhone</h2>
    <div class="set" style="cursor:default"><div class="ci" style="background:var(--tint);color:var(--g)">${ico('info')}</div><div class="t"><b>Avisar antes</b><span>e de novo no dia, às 9h</span></div><select class="in" id="v_antes" style="width:auto;min-height:40px;padding-right:34px">${[1,2,3,5,7].map(n=>`<option value="${n}" ${+S.aviso.antes===n?'selected':''}>${n} dia${n>1?'s':''}</option>`).join('')}</select></div>
    <button class="btn" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px" data-act="ics">${ico('cal')}Adicionar ao calendário do iPhone</button>
@@ -955,11 +956,11 @@ function render(keep){ensure();aplicaCor();draws.splice(0).forEach(r=>r.disconne
 const go=v=>{if(location.hash==='#'+v)render();else location.hash=v;scrollTo(0,0)};
 window.addEventListener('hashchange',()=>render());
 const touch=()=>{S.exemplo=false;save()};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-act],[data-edit],[data-ef],[data-cat],[data-forma],[data-hv],[data-pv],[data-cf],[data-sel],[data-it],[data-ap],[data-delap],[data-pago],[data-pote],[data-fat],[data-rv],[data-rc],[data-inv2]');if(!b||b.closest('#sheet'))return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-act],[data-edit],[data-ef],[data-cat],[data-forma],[data-hv],[data-pv],[data-cf],[data-sel],[data-it],[data-ap],[data-delap],[data-pago],[data-pote],[data-fat],[data-rv],[data-rc],[data-inv2],[data-econta]');if(!b||b.closest('#sheet'))return;
   if(b.dataset.hv){HV=b.dataset.hv;return render(1)}if(b.dataset.pv){PV=b.dataset.pv;return render(1)}if(b.dataset.cf!=null){CF=CF===b.dataset.cf?'':b.dataset.cf;return render(1)}if(b.dataset.sel){SEL=+b.dataset.sel;return render(1)}
   if(b.dataset.it){INVT=b.dataset.it;return render(1)}if(b.dataset.ap){return openAporte(+b.dataset.ap)}
   if(b.dataset.delap){const x=S.aportes.find(a=>a.id===b.dataset.delap);if(!x)return;const old=JSON.stringify({a:S.aportes,c:S.cart,p:S.inv.patr,r:S.inv.resAtual,ap:S.apos,m:S.metas});S.aportes=S.aportes.filter(a=>a!==x);const c=S.cart.find(k=>k.classe===x.classe);if(c)c.atual=Math.max(0,(+c.atual||0)-x.valor);S.inv.patr=Math.max(0,(+S.inv.patr||0)-x.valor);poteAdd(x.pote,-x.valor);save();render(1);return toast('Aporte excluído',()=>{const o=JSON.parse(old);S.aportes=o.a;S.cart=o.c;S.inv.patr=o.p;S.inv.resAtual=o.r;S.apos=o.ap;S.metas=o.m;save();render(1)})}
-  if(b.dataset.pago){const k=b.dataset.pago,[t,id,mi]=k.split('|'),l=t==='l'&&S.lanc.find(x=>x.id===id);if(l&&l.est&&!S.pagos[k])return openConfirm(l,+mi,k);if(S.pagos[k])delete S.pagos[k];else S.pagos[k]=1;save();return render(1)}
+  if(b.dataset.econta){const l=S.lanc.find(x=>x.id===b.dataset.econta);if(l){l.conta=true;save();toast('Agora aparece nos vencimentos');render()}return}if(b.dataset.pago){const k=b.dataset.pago,[t,id,mi]=k.split('|'),l=t==='l'&&S.lanc.find(x=>x.id===id);if(l&&l.est&&!S.pagos[k])return openConfirm(l,+mi,k);if(S.pagos[k])delete S.pagos[k];else S.pagos[k]=1;save();return render(1)}
   if(b.dataset.pote)return openPote(b.dataset.pote);if(b.dataset.inv2)return openInv(b.dataset.inv2);
   if(b.dataset.fat){const f=b.dataset.fat;EXP.has(f)?EXP.delete(f):EXP.add(f);return eList()}
   if(b.dataset.rv){RV=b.dataset.rv;return render(1)}if(b.dataset.rc!=null){RC=RC===b.dataset.rc?'':b.dataset.rc;return render(1)}
@@ -1236,7 +1237,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b35';
+const BUILD='b37';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
