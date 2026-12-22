@@ -1168,12 +1168,12 @@ function openImport(bk){if(bk)IMPB=bk;const b=BANKS[IMPB],isPdf=IMPB==='caixa';
 function previewImport(sh,rows,info,bk){const card=cardFor(bk||'nubank',info);let fm=info?info.mi:HOJE+1;
   const keyOf=(r,mi)=>r.data+'|'+r.title+'|'+r.v;
   const items=rows.map(r=>{const pag=/^pagamento recebido|^obrigado pelo pagamento/i.test(r.title),pm=r.title.match(/Parcela\s*(\d+)\/(\d+)/i);return{...r,pag,k:pm?+pm[1]:null,n:pm?+pm[2]:null,cat:r.anuidade&&cat('Contas da casa')?(cat('Seguros')?'Seguros':'Contas da casa'):guessCat(r.title),on:!pag}});
-  const dupOff=new Set(),goneOff=new Set(),same=(l,it)=>it.n?(l.n===it.n&&baseTitle(l.desc)===baseTitle(it.title)&&Math.abs(l.valor-it.v)<.01&&l.mi===fm-(it.k-1)):l.imp===keyOf(it);
+  const dupOff=new Set(),goneOff=new Set(),same=(l,it)=>it.n?(l.n===it.n&&baseTitle(l.desc)===baseTitle(it.title)&&Math.abs(l.valor-it.v)<=Math.max(.1,l.valor*.01)&&l.mi===fm-(it.k-1)):l.imp===keyOf(it);
   const draw=()=>{const pool=S.lanc.filter(l=>l.imp),used=new Set();items.forEach(it=>{const m=it.pag?null:pool.find(l=>!used.has(l)&&same(l,it));it.dup=!!m;it.m=m;if(m)used.add(m)});
     const reimp=((S.fatImp||{})[card.nome]||[]).includes(fm),gone=reimp?S.lanc.filter(l=>l.imp&&l.forma===card.nome&&!used.has(l)&&ini(l)<=fm&&fim(l)>=fm&&!(l.skip||[]).includes(fm)):[],goneSel=gone.filter(l=>!goneOff.has(l.id));
     const twin=l=>S.lanc.find(m=>m.imp&&m.forma===card.nome&&m.mod==='Parcelada'&&baseTitle(m.desc)===baseTitle(l.desc)&&Math.abs(m.valor-l.valor)<.01)||items.find(it=>it.n&&baseTitle(it.title)===baseTitle(l.desc)&&Math.abs(it.v-l.valor)<.01);
     const dups=S.lanc.filter(l=>!l.imp&&l.forma===card.nome&&l.mod==='Parcelada'&&fim(l)>=fm&&twin(l)),dupSel=dups.filter(l=>!dupOff.has(l.id));
-    const pv=new Date(Math.floor((fm-1)/12),(fm-1)%12,Math.min(+card.venc||10,28),23,59),pagAnt=items.filter(i=>i.pag&&new Date(i.data+'T12:00')>pv).reduce((a,i)=>a-i.v,0),fileTot=items.filter(i=>!i.pag).reduce((a,i)=>a+i.v,0);
+    const pv=new Date(Math.floor((fm-1)/12),(fm-1)%12,Math.min(+card.venc||10,28),23,59),fileTot=items.filter(i=>!i.pag).reduce((a,i)=>a+i.v,0),pagAnt=info.saldo!=null?Math.max(0,Math.round((fileTot-Math.abs(info.saldo))*100)/100):items.filter(i=>i.pag&&new Date(i.data+'T12:00')>pv).reduce((a,i)=>a-i.v,0);
     const sel=items.filter(i=>i.on&&!i.dup),tot=sel.reduce((a,i)=>a+i.v,0),despCats=S.cats.filter(c=>c.tipo==='Despesa'),nIg=items.filter(i=>i.dup).length;
     sh.querySelector('#impb').innerHTML=`<div style="display:flex;gap:14px;align-items:center">${cardHTML(card)}<div><b>${esc(card.nome)}</b><div class="mut sm">Fatura com vencimento em</div><input class="in" type="month" id="impm" value="${mstr(fm)}" style="margin-top:4px;height:40px"></div></div>
      ${info&&info.saldo!=null?`<div class="prev">Total segundo o Nubank: <b>${R2(info.saldo)}</b><br>Compras no arquivo ${R2(fileTot)}${pagAnt>0?' − pagamentos antecipados '+R2(pagAnt):''} = ${R2(fileTot-pagAnt)}${Math.abs(fileTot-pagAnt-info.saldo)<.005?' ✓':Math.abs(fileTot-pagAnt-info.saldo)<1?' · o app acerta os '+R2(Math.abs(fileTot-pagAnt-info.saldo))+' de centavos que o arquivo corta.':' · diferença de '+R2(Math.abs(fileTot-pagAnt-info.saldo))+': confira o resumo da fatura.'}</div>`:pagAnt>0?`<div class="prev">Pagamentos antecipados nesta fatura: <b>${R2(pagAnt)}</b>. O valor a pagar fica ${R2(fileTot-pagAnt)}.</div>`:''}
@@ -1237,7 +1237,7 @@ ensure();initLock();render();cloudInit();
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* atualização automática: ao abrir/voltar ao app, confere se há versão nova no servidor e recarrega sozinho */
-const BUILD='b39';
+const BUILD='b40';
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 (()=>{let busy=false;const chk=async()=>{if(busy||!/^https?:/.test(location.protocol))return;busy=true;try{
     const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
